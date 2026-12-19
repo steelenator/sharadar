@@ -1,0 +1,151 @@
+#!/usr/bin/env Rscript
+### Emacs mode spec: -*- mode: R; -*-
+### update-sharadar-extract: maintain sharadar.extract_daily.  The R port of
+### a bash script, ported to R; see lib/extract.R.  Every option defaults
+### from the environment variable the bash script reads.
+### Exit 0 on success, 1 on failure, 2 on bad usage.
+
+program.name <- "update-sharadar-extract"
+
+## Follow symlinks (e.g. ~/bin -> ~/sharadar/bin) back into the checkout.
+file.arg <- sub("^--file=", "", grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE))
+sharadar.root <- normalizePath(file.path(dirname(normalizePath(file.arg)), ".."))
+
+library(docopt)
+library(robr)
+
+release.version <- release_version(file.path(sharadar.root, "etc", "version.txt"))
+
+lib.dir <- file.path(sharadar.root, "lib")
+source(file.path(lib.dir, "params.R"))
+source(file.path(lib.dir, "sharadar.R"))
+source(file.path(lib.dir, "extract.R"))
+
+doc <- "Maintain sharadar.extract_daily (%s)
+
+Modes:
+  incremental  Rebuild only what changed since the last run (the default).
+  full         Build extract_daily_new from scratch, check it, swap it in.
+  check        Only run the checks against extract_daily.
+
+Each option defaults from the environment variable in parentheses.
+
+Usage:
+  %s [options] [<mode>]
+
+Options:
+  -d --db=NAME                   Database (MYSQL_DB) [default: %s].
+  --k-tol=TOL                    Relative tolerance for snapping k (K_TOL) [default: %s].
+  --check-days=DAYS              Split check window before MAX(stocks.date)
+                                 (CHECK_DAYS) [default: %s].
+  --lookback=DAYS                Days of actions re-read by incremental runs
+                                 (LOOKBACK) [default: %s].
+  --unmapped-max-pct=PCT         Unmapped stocks rows tolerated (UNMAPPED_MAX_PCT) [default: %s].
+  --split-unsnapped-max-pct=PCT  Unadjusted pre-split history tolerated
+                                 (SPLIT_UNSNAPPED_MAX_PCT) [default: %s].
+  --split-quarantine-max=N       Split failures to quarantine; more fail
+                                 (SPLIT_QUARANTINE_MAX) [default: %s].
+  --split-check-ignore=LIST      TICKER:YYYY-MM-DD splits to skip,
+                                 comma-separated (SPLIT_CHECK_IGNORE).
+  --chunk-tickers=N              Tickers per staging INSERT in full mode
+                                 (CHUNK_TICKERS) [default: %s].
+  --summary=FILE                 Also write the check summary here (EXTRACT_SUMMARY).
+  -a --alert                     Email R errors outside the extract itself to the user.
+  -q --quiet                     Be less chatty.
+  -v --verbose                   Be more chatty.
+  -h --help                      Print this message and quit.
+"
+
+## The [default: ...] values are the environment's, as extract.config() reads them.
+knob <- function(var)
+{
+    return(env.value(var, extract.knobs$default[extract.knobs$var == var]))
+}
+
+doc <- sprintf(
+    doc,
+    release.version,
+    program.name,
+    env.value("MYSQL_DB", "sharadar"),
+    knob("K_TOL"),
+    knob("CHECK_DAYS"),
+    knob("LOOKBACK"),
+    knob("UNMAPPED_MAX_PCT"),
+    knob("SPLIT_UNSNAPPED_MAX_PCT"),
+    knob("SPLIT_QUARANTINE_MAX"),
+    knob("CHUNK_TICKERS"))
+
+if (interactive()) {
+    args <- character()
+} else {
+    args <- commandArgs(trailingOnly = TRUE)
+}
+
+opt <- try(
+    expr   = docopt(doc = doc, args = args, help = TRUE, strict = TRUE),
+    silent = TRUE
+)
+
+## Bad usage exits 2, as the bash script does.
+mode <- if (inherits(opt, "try-error") || is.null(opt[["<mode>"]])) {
+    "incremental"
+} else {
+    opt[["<mode>"]]
+}
+if (inherits(opt, "try-error") || ! mode %in% c("full", "incremental", "check")) {
+    cat(doc)
+    if (interactive()) {
+        stop("?")
+    } else {
+        quit(save = "no", status = 2)
+    }
+}
+
+is.alert   <- opt[["--alert"]]
+is.quiet   <- opt[["--quiet"]]
+is.verbose <- opt[["--verbose"]]
+
+if (is.verbose) {
+    logr_setlevel(LOGR_LEVELS$DEBUG)
+} else if (is.quiet) {
+    logr_setlevel(LOGR_LEVELS$WARN)
+} else {
+    logr_setlevel(LOGR_LEVELS$INFO)
+}
+
+if (interactive()) {
+    options(error = recover)
+} else {
+    options(
+        error = make_error_function(
+            program.name = program.name,
+            args         = args,
+            is.alert     = is.alert,
+            is.dump      = FALSE
+        ),
+        show.error.messages = FALSE
+    )
+}
+
+options(warn = 2, width = 120)
+
+## Rob's rule for R programs: the log starts with the command line and the
+## release.  Logged here, in the entry point, not in run.extract(), so the
+## daily (which calls run.extract() itself) logs it once.
+logr_info("%s %s", program.name, paste(args, collapse = " "))
+logr_info("release %s", release.version)
+
+invisible(Sys.setlocale("LC_TIME", "C"))
+invisible(Sys.setlocale("LC_COLLATE", "C"))
+
+cfg <- extract.config(opt = opt, mode = mode)
+
+## Rob's rule for R programs: the log ends with a "success" line and a
+## blank line, unless the run failed (or the usage was bad, exit 2).  Logged
+## here, not in run.extract(), because the daily calls run.extract() itself
+## and its log should end with one success line, not two.
+status <- run.extract(cfg)
+if (status == 0L) {
+    logr_info("success\n")
+}
+quit(save = "no", status = status)

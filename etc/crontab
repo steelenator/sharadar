@@ -1,0 +1,7 @@
+### crontab
+
+SHELL=/bin/sh
+PATH=/usr/local/bin:/usr/bin:/bin
+
+## min hour dom mon dow
+15 6 * * 1-6 $HOME/bin/update-sharadar-daily >> $HOME/log/sharadar_update.log 2>&1
