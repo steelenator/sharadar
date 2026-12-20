@@ -148,6 +148,7 @@ logr_info("release %s", release.version)
 ## A bad setting stops here: the error function logs it and exits 1.
 cfg <- daily.config(opt)
 
+
 ## Rob's rule for R programs: the log ends with a "success" line and a
 ## blank line, unless the run failed.  Logged here, not in run.daily(),
 ## because the daily calls run.extract() itself.  run.daily() stops its

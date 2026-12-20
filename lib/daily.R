@@ -151,6 +151,7 @@ daily.start.stamp <- function(t)
     return(sprintf("%s %d %s", format(t, "%a"), as.integer(format(t, "%d")),
                    format(t, "%b %Y, %H:%M %Z")))
 }
+
 
 daily.fail <- function(st, msg)
 {
@@ -291,6 +292,7 @@ tickers.with.splits <- function(data.lines)
     return(radix.sort.unique(csv.field(data.lines[act %in% c("split", "adrratiosplit")], 3)))
 }
 
+
 ## "a=1 b=2 " from tickers CSV data lines, as cut -f1 | sort | uniq -c.
 ticker.labels <- function(data.lines)
 {
@@ -443,6 +445,7 @@ save.avoid.stale.state <- function(st, cfg, mailed.ok = FALSE)
     return(invisible())
 }
 
+
 find.newly.stale.avoids <- function(st, cfg)
 {
     if (getOption("warn") > 0) {
@@ -596,6 +599,7 @@ fetch.pages <- function(st, cfg, table, query, csv, max.pages)
     return(TRUE)
 }
 
+
 ## Like fetch_pages for a date-keyed table, in one-year windows of trade
 ## dates from today back to FLOOR, newest first.  A full page ends the
 ## request at its oldest date D: rows dated D are dropped and the next
@@ -729,6 +733,7 @@ check.columns <- function(cfg, table, csv)
     return(TRUE)
 }
 
+
 ## Strict load into a temporary copy of TABLE, then one-transaction upsert
 ## (sql/daily/upsert.sql, through RMariaDB, reporting errors as the mysql
 ## client does).  Sets st$staged and
@@ -748,7 +753,6 @@ upsert.csv <- function(st, cfg, table, csv)
     }
 
     st$staged <- 0
-
     ## As in bash, a failed lookup shows its error and the load then fails.
     q <- function(name)
     {
@@ -860,6 +864,7 @@ pull.table <- function(st, cfg, table, query, max.pages = cfg$max.pages, name = 
     return(invisible())
 }
 
+
 ## Re-fetch the full actions history of every ticker with a split in this
 ## run's actions download.
 repull.split.actions <- function(st, cfg)
@@ -1485,6 +1490,7 @@ late.bars.note <- function(st, cfg)
         sprintf("  late %s bars not in extract: %s name(s)", max, n)
     }
 }
+
 
 ## Lines for splits dated after extract_daily; rows are "ticker date value".
 new.splits.lines <- function(rows, extract.max, stocks.max)
@@ -1708,6 +1714,7 @@ mail.subject <- function(kind, verdict, extract.max, a, stale.new, cfg)
                    tolower(verdict)))
 }
 
+
 send.status.mail <- function(st, cfg, kind)
 {
     if (getOption("warn") > 0) {

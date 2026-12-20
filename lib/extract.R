@@ -145,6 +145,7 @@ select.rows.sql <- function(cfg, from, where, extra = "")
         EXTRA = extra, FROM = from, WHERE = where)))
 }
 
+
 ## A (date, permaticker) collision keeps the newest stocks row, then the
 ## row under the current ticker.  lastupdated is assigned last because the
 ## condition reads its old value.
@@ -222,7 +223,6 @@ extract.summary.lines <- function(out, status)
 
     res <- sprintf("status=%s", status)
     for (line in out) {
-
         if (grepl("check map overlaps:", line, fixed = TRUE)) {
             res <- c(res, paste0("overlaps=", sub("^.*: ", "", line)))
         } else if (grepl("check splits without re-sent history:", line, fixed = TRUE)) {
@@ -286,6 +286,7 @@ display.line <- function(line)
     return(short.text(line, 78))
 }
 
+
 ## Print the SQL output (indented, as the bash did with sed 's/^/  /'),
 ## shortened for the log; the summary is built from the full output.
 ## record the summary, and return rc.
@@ -372,7 +373,6 @@ run.extract <- function(cfg, env = new.env())
         writeLines("usage: update-sharadar-extract [options] [full|incremental|check]")
         return(2L)
     }
-
     bad <- extract.bad.knob(cfg)
     if (! is.null(bad)) {
         logr_error("%s must be a number", bad)
@@ -388,6 +388,7 @@ run.extract <- function(cfg, env = new.env())
     return(status)
 }
 
+
 extract.run.mode <- function(cfg, env)
 {
     if (getOption("warn") > 0) {
@@ -488,6 +489,7 @@ full.ddl <- function(schema.text)
     return(list(ddl = ddl, stage = stage, addkeys = addkeys))
 }
 
+
 extract.full <- function(cfg, env, fail.if.bad, state)
 {
     if (getOption("warn") > 0) {
@@ -520,7 +522,6 @@ extract.full <- function(cfg, env, fail.if.bad, state)
                              sep = "\n"))
     wm <- strsplit(wm[1], "\t", fixed = TRUE)[[1]]
     run.sql(cfg, paste("DROP TABLE IF EXISTS extract_daily_new, extract_daily_stage;",
-
                        d$ddl, d$stage, sql.file("extract/prepare"), sep = "\n"))
     ## Pass 1: chunks of tickers.
     bounds <- run.sql(cfg, sprintf("

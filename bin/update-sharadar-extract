@@ -61,7 +61,6 @@ knob <- function(var)
 {
     return(env.value(var, extract.knobs$default[extract.knobs$var == var]))
 }
-
 doc <- sprintf(
     doc,
     release.version,

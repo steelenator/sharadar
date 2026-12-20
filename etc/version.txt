@@ -4,5 +4,8 @@
 ### Note: The first non-commented token in this file will be used
 ### as the release number.
 
+sharadar-0.2.9 2026-12-19
+Fixed printout pagination and added the missing final newline in download_sharadar_bulk.sh.
+
 sharadar-0.2.8 2026-12-18
 Public release snapshot of sharadar 0.2.8, under the MIT license.

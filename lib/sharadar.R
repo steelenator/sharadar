@@ -67,7 +67,6 @@ option.value <- function(opt, key, var, default = "")
             is_string(default)
         )
     }
-
     value <- opt[[key]]
     if (is.null(value) || ! nzchar(value)) {
         value <- env.value(name = var, default = default)
@@ -286,7 +285,6 @@ sql.split.lines <- function(txt)
     blank <- function(x) grepl("^[ \t\r]*$", x)
     comment <- function(x) grepl("^[ \t]*--([ \t]|$)", x) || grepl("^[ \t]*#", x)
     directive <- function(x) grepl("^[ \t]*DELIMITER[ \t]+", x, ignore.case = TRUE)
-
     for (i in seq_along(lines)) {
         ln <- lines[i]
         if (is.na(start) && (blank(ln) || comment(ln) || directive(ln))) {
@@ -358,7 +356,6 @@ blob.as.text <- function(x)
             is.list(x)
         )
     }
-
 
     y <- vapply(x, function(r) {
         if (is.null(r)) {
@@ -408,6 +405,7 @@ rows.as.lines <- function(df)
 
 ### --- database ----------------------------------------------------------------
 
+
 ## Open a connection to DB, set up like a mysql client session.
 ## - Time zone: RMariaDB sets the session to +00:00, which would change
 ##   CURDATE() and NOW() (avoid dates, resolved_at...), so put it back to
@@ -432,7 +430,6 @@ db.open <- function(dbname, sql.mode = NULL)
     db <- RMariaDB::dbConnect(drv = RMariaDB::MariaDB(), dbname = dbname, bigint = "numeric",
                               client.flag = RMariaDB::CLIENT_LOCAL_FILES)
     ok <- FALSE
-
     on.exit(if (! ok) try(DBI::dbDisconnect(db), silent = TRUE))
     DBI::dbExecute(db, "SET time_zone = 'SYSTEM'", immediate = TRUE)
     if (! is.null(sql.mode)) {
@@ -507,7 +504,6 @@ sql.session <- function(dbname, script, sql.mode = NULL, client.errors = FALSE)
         res <- tryCatch({
             if (word %in% c("START TRANSACTION", "BEGIN")) {
                 DBI::dbBegin(db)
-
                 in.txn <- TRUE
                 character()
             } else if (word == "COMMIT") {
@@ -562,6 +558,7 @@ db.query <- function(dbname, sql)
     return(DBI::dbGetQuery(db, sql, immediate = TRUE))
 }
 
+
 ## First column of the first row as a string ("" if no rows, "NULL" for NULL).
 db.value <- function(dbname, sql)
 {
