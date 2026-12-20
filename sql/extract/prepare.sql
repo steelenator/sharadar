@@ -61,7 +61,7 @@ WHERE a.action = 'split' AND a.value > 0
   -- An announced split is not in the prices until its date has a price.
   AND a.date <= (SELECT MAX(date) FROM stocks)
 GROUP BY m.permaticker, a.date;
-
+-- 
 -- Split factor segments: rows dated in [d0, d1) have k = the product of
 -- the ratios of every split on or after d1.  Rows after a permaticker's
 -- last split match no segment (k = 1).

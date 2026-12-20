@@ -36,7 +36,7 @@ UPSTREAM="$SCHEMA_DIR/upstream"
 LOCAL="$SCHEMA_DIR/local"
 
 log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >&2; }
-
+#
 # table column length   (longest value observed 2026-11-17 in comments)
 CODE_COLUMNS="
 actions           action        64   # 36
@@ -69,7 +69,6 @@ tickers           exchange      32   # 8
 tickers           isdelisted    32   # 1
 tickers           currency      32   # 3
 "
-#
 # Extra statements appended to a table's local schema.
 extra_sql() {
   case "$1" in
@@ -107,7 +106,7 @@ for src in "${files[@]}"; do
     echo "--"
     cat "$src"
   } > "$tmp"
-
+#
   # Patch 1: code columns.  The upstream line looks like
   #   `ticker` VARCHAR(255) NOT NULL,
   while read -r t col len _; do
@@ -142,7 +141,6 @@ for src in "${files[@]}"; do
       exit 1
     fi
   done <<< "$REQUIRED_INDEXES"
-#
   if [[ -f "$out" ]] && cmp -s "$tmp" "$out"; then
     rm -f "$tmp"
     log "  $table: unchanged"

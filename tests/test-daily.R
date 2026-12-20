@@ -66,6 +66,7 @@ tmp <- tempfile("shr-test-")
 ## tempdir() (run.bin), the suite's own environment too, and the real default
 ## path is checked at the end to be exactly as it was at the start.
 real.state <- file.path(Sys.getenv("HOME"), "log", "avoid_stale_mailed")
+
 state.snap <- function(path)
 {
     i <- file.info(path)
@@ -501,6 +502,7 @@ expect("extract: bad number exits 2",
 ## Rob's rule: the log ends with a "success" line and a blank line, unless the
 ## run failed.  These paths need no database: bad usage and a missing key.
 success.re <- "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} INFO  success$"
+
 ends.with.success <- function(out)
 {
     n <- length(out)

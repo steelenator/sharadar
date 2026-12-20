@@ -43,7 +43,7 @@
 ### defaulting from the environment variable the bash script reads
 ### (MYSQL_DB, TABLES, MAIL_TO, ...), so the cron line works unchanged.
 ### daily.config() turns them into the list `cfg` passed around below.
-
+
 ## The settings, from OPT (docopt's list; see bin/update-sharadar-daily),
 ## or from the environment for options not given.  Stops on a bad number.
 daily.config <- function(opt = list())
@@ -98,7 +98,7 @@ daily.config <- function(opt = list())
 
     return(cfg)
 }
-
+
 ## Run state (the bash script's globals).
 new.daily.state <- function()
 {
@@ -151,7 +151,6 @@ daily.start.stamp <- function(t)
     return(sprintf("%s %d %s", format(t, "%a"), as.integer(format(t, "%d")),
                    format(t, "%b %Y, %H:%M %Z")))
 }
-
 
 daily.fail <- function(st, msg)
 {
@@ -166,7 +165,7 @@ daily.fail <- function(st, msg)
     st$errors <- c(st$errors, msg)
     return(logr_error("%s", short.text(msg, 80)))
 }
-
+
 is.wanted <- function(st, table)
 {
     if (getOption("warn") > 0) {
@@ -221,7 +220,7 @@ csv.field <- function(lines, col)
         if (col <= length(f)) f[col] else ""
     }, character(1), USE.NAMES = FALSE))
 }
-
+
 ## sort -u in the C locale (cron's), whatever R's locale is.
 radix.sort.unique <- function(x)
 {
@@ -234,7 +233,7 @@ radix.sort.unique <- function(x)
     x <- unique(x)
     return(x[order(x, method = "radix")])
 }
-
+
 ## One year before D, plus one day: date -d "D -1 year +1 day".
 api.window.from <- function(d)
 {
@@ -292,7 +291,6 @@ tickers.with.splits <- function(data.lines)
     return(radix.sort.unique(csv.field(data.lines[act %in% c("split", "adrratiosplit")], 3)))
 }
 
-
 ## "a=1 b=2 " from tickers CSV data lines, as cut -f1 | sort | uniq -c.
 ticker.labels <- function(data.lines)
 {
@@ -307,7 +305,7 @@ ticker.labels <- function(data.lines)
     return(paste0(vapply(u, function(l) sprintf("%s=%d ", l, sum(lab == l)), character(1)),
                   collapse = ""))
 }
-
+
 unknown.ticker.labels <- function(data.lines)
 {
     if (getOption("warn") > 0) {
@@ -374,7 +372,7 @@ mailed.stale.set <- function(path)
     x <- readLines(path, warn = FALSE)
     return(radix.sort.unique(x[grepl("[^[:space:]]", x)]))
 }
-
+
 ## ", "-joined stale tickers not yet escalated.
 newly.stale <- function(current, mailed)
 {
@@ -444,7 +442,6 @@ save.avoid.stale.state <- function(st, cfg, mailed.ok = FALSE)
     }
     return(invisible())
 }
-
 
 find.newly.stale.avoids <- function(st, cfg)
 {
@@ -516,7 +513,7 @@ fetch.page <- function(st, cfg, table, query, page, csv)
     st$page.rows <- length(lines) - 1
     return(TRUE)
 }
-
+
 page.lines.head <- function(csv)
 {
     if (getOption("warn") > 0) {
@@ -547,7 +544,7 @@ append.lines <- function(csv, lines)
     on.exit(close(con))
     return(writeLines(lines, con, useBytes = TRUE))
 }
-
+
 ## Every page of TABLE?QUERY (limit/skip) into CSV.  Sets st$fetched.
 fetch.pages <- function(st, cfg, table, query, csv, max.pages)
 {
@@ -598,7 +595,6 @@ fetch.pages <- function(st, cfg, table, query, csv, max.pages)
     st$fetched <- total
     return(TRUE)
 }
-
 
 ## Like fetch_pages for a date-keyed table, in one-year windows of trade
 ## dates from today back to FLOOR, newest first.  A full page ends the
@@ -732,7 +728,6 @@ check.columns <- function(cfg, table, csv)
     }
     return(TRUE)
 }
-
 
 ## Strict load into a temporary copy of TABLE, then one-transaction upsert
 ## (sql/daily/upsert.sql, through RMariaDB, reporting errors as the mysql
@@ -804,7 +799,7 @@ pull.table <- function(st, cfg, table, query, max.pages = cfg$max.pages, name = 
             is_string(floor)
         )
     }
-
+
     csv <- file.path(st$tmpdir, paste0(name, ".csv"))
     ok <- if (nzchar(floor)) {
         fetch.windowed(st, cfg, table, query, csv, floor, max.pages)
@@ -863,7 +858,6 @@ pull.table <- function(st, cfg, table, query, max.pages = cfg$max.pages, name = 
     }
     return(invisible())
 }
-
 
 ## Re-fetch the full actions history of every ticker with a split in this
 ## run's actions download.
@@ -902,7 +896,7 @@ repull.split.actions <- function(st, cfg)
     st$verbose <- TRUE
     return(invisible())
 }
-
+
 ## Re-fetch the whole stocks and daily history of every split ticker plus
 ## any ticker quarantined in avoid for an unadjusted_split, one ticker per
 ## request.
@@ -1013,7 +1007,7 @@ pull.lastupdated.tables <- function(st, cfg)
     }
     return(invisible())
 }
-
+
 ## Tables without lastupdated: rows dated in a short lookback window.
 pull.lookback.tables <- function(st, cfg)
 {
@@ -1079,7 +1073,7 @@ check.stocks.fresh <- function(st, cfg)
     }
     return(invisible())
 }
-
+
 ## Update the extract, unless one of its input tables failed.
 update.extract <- function(st, cfg)
 {
@@ -1111,7 +1105,7 @@ update.extract <- function(st, cfg)
     }
     return(invisible())
 }
-
+
 ## ANALYZE the selected tables.
 analyze.tables <- function(st, cfg)
 {
@@ -1139,7 +1133,7 @@ analyze.tables <- function(st, cfg)
     }
     return(invisible())
 }
-
+
 ## Pull every selected table, check that stocks is fresh, update the
 ## extract and ANALYZE the tables.
 pull.tables <- function(st, cfg)
@@ -1388,7 +1382,7 @@ is.avoid.alert <- function(verdict, a, stale.new, surge.max)
     return(verdict != "OK" || nzchar(stale.new) || a$recur.count > 0 || a$vanish.count > 0 ||
                a$new.auto.count >= surge.max)
 }
-
+
 ## list(verdict, note): downstream jobs can run when extract_daily covers the
 ## previous trading day; being behind stocks is noted but is not ATTENTION.
 extract.verdict <- function(extract.max, stocks.max, prev.day, n.errors)
@@ -1490,7 +1484,6 @@ late.bars.note <- function(st, cfg)
         sprintf("  late %s bars not in extract: %s name(s)", max, n)
     }
 }
-
 
 ## Lines for splits dated after extract_daily; rows are "ticker date value".
 new.splits.lines <- function(rows, extract.max, stocks.max)
@@ -1534,7 +1527,7 @@ new.splits.note <- function(st, cfg)
                      error = function(e) character())
     return(new.splits.lines(rows, st$extract.max, st$stocks.max))
 }
-
+
 ## The status mail's body (lines).  kind is "failed" or "ok".
 mail.body <- function(st, cfg, kind)
 {
@@ -1713,7 +1706,6 @@ mail.subject <- function(kind, verdict, extract.max, a, stale.new, cfg)
     return(sprintf("Sharadar daily ok \u2014 extract through %s \u2014 downstream %s", em,
                    tolower(verdict)))
 }
-
 
 send.status.mail <- function(st, cfg, kind)
 {
@@ -1784,7 +1776,7 @@ run.daily <- function(cfg)
     } else {
         st$selected <- selected
     }
-
+
     ## --- load API key ---
     if (! file_test("-f", cfg$key.file)) {
         daily.fail(st, sprintf("%s not found", cfg$key.file))

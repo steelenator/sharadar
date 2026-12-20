@@ -64,10 +64,9 @@ params <- local({
   `marketcap`, `ev`, `evebit`, `evebitda`, `pb`, `pe`, `ps`,
   `exchange`, `category`, `currency`, `sector`, `industry`, `scalemarketcap`, `isdelisted`,
   `islastday`, `delistaction`, `lastupdated`'),
-
         ## Columns an extract_daily collision may overwrite (lastupdated is
         ## handled on its own; see on.dup.sql).
-
+
         on.dup.cols = c(
             "ticker", "curticker", "open", "high", "low", "close", "volume", "closeadj",
             "openunadj",

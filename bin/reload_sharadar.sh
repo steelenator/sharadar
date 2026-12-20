@@ -47,7 +47,6 @@ DOWNSTREAM_CRON_USER="${DOWNSTREAM_CRON_USER:-}"
 LOG_DIR="${LOG_DIR:-${HOME}/log}"
 
 SPOT_TICKERS="'ARAY','NVDA','KALA','CELH'"
-#
 print_commands() {
   local ds_pause="" ds_resume="" owner_note=""
 
@@ -66,7 +65,7 @@ crontab -u ${DOWNSTREAM_CRON_USER} /root/crontab.${DOWNSTREAM_CRON_USER}.before-
   fi
 
   cat <<CMDS
-
+#
 ==========================================================================
 Destructive steps: run these yourself, in order, as ${SHARADAR_CRON_USER}.
 ${owner_note}Only the default tables are loaded
@@ -105,7 +104,7 @@ ${TABLES:+TABLES=\"$TABLES\" }MYSQL_DB=sharadar \
 
 # 5. Verify (read-only).
 ${here}/reload_sharadar.sh verify sharadar 2>&1 | tee -a ${LOG_DIR}/reload.log
-
+#
 # 6. Re-enable cron for sharadar and any downstream jobs paused in step 1.
 crontab ~/crontab.before-reload
 ${ds_resume}
@@ -117,7 +116,7 @@ ${ds_resume}
 #    current.
 CMDS
 }
-#
+
 verify() {
   local db="${1:-sharadar}"
   log "Read-only checks on $db"
@@ -170,7 +169,7 @@ SQL
 
 prepare() {
   log "Reload preparation (nothing live is changed)"
-
+#
   local datadir
   datadir=$(mysql -D information_schema -N -B -e "SELECT @@datadir")
   log "Disk: tickers, actions, daily, stocks and descriptions need about 25 GB,"
@@ -190,7 +189,6 @@ prepare() {
     DEST="$BULK_DIR" "$here/download_sharadar_bulk.sh"
   fi
   ls -l "$BULK_DIR"/*_full.zip >&2
-#
   log "Downloading schemas"
   if ! "$here/download_sharadar_schemas.sh"; then
     log "ERROR: schema download failed"
@@ -218,7 +216,7 @@ prepare() {
     log "ERROR: trial load failed; $TRIAL_DB kept for inspection"
     exit 1
   fi
-
+#
   mysql -t "$TRIAL_DB" <<SQL
 SELECT 'trial vs live row counts' AS '';
 SELECT 'actions' AS t, (SELECT COUNT(*) FROM actions) AS trial,

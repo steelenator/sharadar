@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS `extract_daily` (
   KEY `extract_daily_permaticker_date_idx` (`permaticker`, `date`),
   KEY `extract_daily_ticker_date_idx` (`ticker`, `date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
+-- 
 -- Ticker intervals: which permaticker a stocks row (ticker, date) belongs
 -- to.  Rebuilt on every run from tickers rows with `table` = 'stocks'.
 CREATE TABLE IF NOT EXISTS `extract_tickermap` (

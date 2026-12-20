@@ -50,7 +50,7 @@ env.value <- function(name, default = "")
     }
     return(value)
 }
-
+
 ## The value of option KEY in OPT (a docopt list) if it was given, else
 ## environment variable VAR, else DEFAULT.  The daily runs the extract
 ## in-process with no options, so its settings come from the environment.
@@ -121,7 +121,7 @@ run.log.stop <- function(con)
     }
     return(invisible())
 }
-
+
 ## Shorten a log message to at most N characters, with "..." when cut.
 short.text <- function(x, n = 80)
 {
@@ -139,7 +139,7 @@ short.text <- function(x, n = 80)
     }
     return(x)
 }
-
+
 ## Up to N items separated by spaces, then "..." and the number left out.
 cap.list <- function(x, n = 6)
 {
@@ -193,7 +193,7 @@ selected.tables <- function(tables)
 }
 
 ### --- API key ---------------------------------------------------------------
-
+
 ## The first line of KEY_FILE that is not blank or a comment, with all
 ## whitespace removed (as the bash: grep -v comments/blank | head -1 |
 ## tr -d '[:space:]').  Returns "" if there is none.  Never log the key.
@@ -329,7 +329,7 @@ sql.split <- function(txt)
 
     return(sql.split.lines(txt)$stmt)
 }
-
+
 ## TRUE for statements that return a result set (SELECT/SHOW/ANALYZE that
 ## do not SELECT ... INTO @var).
 sql.returns.rows <- function(stmt)
@@ -405,7 +405,6 @@ rows.as.lines <- function(df)
 
 ### --- database ----------------------------------------------------------------
 
-
 ## Open a connection to DB, set up like a mysql client session.
 ## - Time zone: RMariaDB sets the session to +00:00, which would change
 ##   CURDATE() and NOW() (avoid dates, resolved_at...), so put it back to
@@ -466,7 +465,7 @@ db.run.statement <- function(db, stmt)
         character()
     }
 }
-
+
 ## Like `mysql -N -B DB [--init-command=sql_mode] < SCRIPT 2>&1`: one
 ## connection, statements in order, stop at the first error.  Returns
 ## list(ok, out) where out holds the result-set lines and, on error, an
@@ -535,7 +534,7 @@ sql.session <- function(dbname, script, sql.mode = NULL, client.errors = FALSE)
     }
     return(list(ok = TRUE, out = out))
 }
-
+
 ## Like $(mysql -N -B DB -e "SQL"): the result as a data frame.  Errors
 ## propagate; callers decide whether to hide them (2>/dev/null || true).
 db.query <- function(dbname, sql)
@@ -558,7 +557,6 @@ db.query <- function(dbname, sql)
     return(DBI::dbGetQuery(db, sql, immediate = TRUE))
 }
 
-
 ## First column of the first row as a string ("" if no rows, "NULL" for NULL).
 db.value <- function(dbname, sql)
 {

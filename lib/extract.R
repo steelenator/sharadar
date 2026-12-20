@@ -41,7 +41,7 @@ extract.knobs <- data.frame(
                 "SPLIT_QUARANTINE_MAX", "CHUNK_TICKERS"),
     default = c("0.02", "30", "10", "1", "5", "20", "1000"),
     stringsAsFactors = FALSE)
-
+
 ## The settings for MODE, from OPT (docopt's list; see
 ## bin/update-sharadar-extract), or from the environment for options not
 ## given.  Numbers stay strings (they go into SQL); see extract.bad.knob.
@@ -107,7 +107,7 @@ ignore.list.sql <- function(ignore)
     words <- words[nzchar(words)]
     if (length(words) == 0) "" else paste0("'", words, "'", collapse = ",")
 }
-
+
 ## k: the split ratios when they agree with closeunadj/close, else the raw ratio.
 k.sql <- function(k.tol)
 {
@@ -145,7 +145,6 @@ select.rows.sql <- function(cfg, from, where, extra = "")
         EXTRA = extra, FROM = from, WHERE = where)))
 }
 
-
 ## A (date, permaticker) collision keeps the newest stocks row, then the
 ## row under the current ticker.  lastupdated is assigned last because the
 ## condition reads its old value.
@@ -168,7 +167,7 @@ on.dup.sql <- function(table)
                             t, win, t))
     return(paste0("ON DUPLICATE KEY UPDATE ", paste(sets, collapse = ", ")))
 }
-
+
 checks.sql <- function(cfg, table)
 {
     if (getOption("warn") > 0) {
@@ -210,7 +209,7 @@ sync.avoid.sql <- function(cfg)
 }
 
 ### --- summary for update-sharadar-daily ------------------------------------------
-
+
 ## The machine-readable check summary of the extract SQL output, as
 ## "key=value" lines (the bash EXTRACT_SUMMARY file format).
 extract.summary.lines <- function(out, status)
@@ -255,7 +254,7 @@ extract.summary.lines <- function(out, status)
 
 
 ### --- run ------------------------------------------------------------------------
-
+
 ## A displayed SQL output line, at most 80 characters with its two-space
 ## indent: drop the trailing " +N more", list at most 6 tickers after a
 ## "... (kept raw): " or "unmapped: ", and cut anything still too long.
@@ -286,7 +285,6 @@ display.line <- function(line)
     return(short.text(line, 78))
 }
 
-
 ## Print the SQL output (indented, as the bash did with sed 's/^/  /'),
 ## shortened for the log; the summary is built from the full output.
 ## record the summary, and return rc.
@@ -314,7 +312,7 @@ extract.finish <- function(cfg, res, rc, env)
     }
     return(rc)
 }
-
+
 ## Run a schema file (CREATE TABLE IF NOT EXISTS ...); stop on error.
 run.schema <- function(cfg, path)
 {
@@ -388,7 +386,6 @@ run.extract <- function(cfg, env = new.env())
     return(status)
 }
 
-
 extract.run.mode <- function(cfg, env)
 {
     if (getOption("warn") > 0) {
@@ -457,7 +454,7 @@ JOIN stocks s ON s.ticker = m.ticker AND s.date = k.date", ""),
     logr_info("done in %ds", as.integer(difftime(Sys.time(), start, units = "secs")))
     return(0L)
 }
-
+
 ## The CREATE TABLE statements for full mode, from the schema file (so a
 ## schema change is picked up by the next full rebuild): list(ddl, stage,
 ## addkeys).  Mirrors the perl/sed in the bash script.
@@ -489,7 +486,6 @@ full.ddl <- function(schema.text)
     return(list(ddl = ddl, stage = stage, addkeys = addkeys))
 }
 
-
 extract.full <- function(cfg, env, fail.if.bad, state)
 {
     if (getOption("warn") > 0) {
@@ -530,6 +526,7 @@ extract.full <- function(cfg, env, fail.if.bad, state)
       FROM (SELECT DISTINCT ticker FROM extract_tickermap_new) t) x
     WHERE MOD(rn - 1, %s) = 0 ORDER BY ticker;", cfg$chunk.tickers))
     n <- length(bounds)
+
     for (i in seq_len(n)) {
         lo <- bounds[i]
         cond <- if (i < n) {

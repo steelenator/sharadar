@@ -55,7 +55,7 @@ Options:
   -v --verbose                   Be more chatty.
   -h --help                      Print this message and quit.
 "
-
+
 ## The [default: ...] values are the environment's, as extract.config() reads them.
 knob <- function(var)
 {
@@ -127,7 +127,7 @@ if (interactive()) {
 }
 
 options(warn = 2, width = 120)
-
+
 ## Rob's rule for R programs: the log starts with the command line and the
 ## release.  Logged here, in the entry point, not in run.extract(), so the
 ## daily (which calls run.extract() itself) logs it once.

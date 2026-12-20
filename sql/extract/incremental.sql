@@ -58,7 +58,7 @@ DELETE k FROM extract_dirty k JOIN extract_dirtyperm p ON p.permaticker = k.perm
 SELECT CONCAT('rebuilding ', (SELECT COUNT(*) FROM extract_dirtyperm),
               ' permatickers in full and ',
               (SELECT COUNT(*) FROM extract_dirty), ' other rows');
-
+-- 
 START TRANSACTION;
 DELETE e FROM extract_daily e JOIN extract_dirtyperm p ON p.permaticker = e.permaticker;
 DELETE e FROM extract_daily e JOIN extract_dirty k

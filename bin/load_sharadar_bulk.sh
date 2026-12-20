@@ -63,11 +63,10 @@ tmpdir=$(mktemp -d "${UNZIP_DIR%/}/load_sharadar_bulk.XXXXXX")
 trap 'rm -rf "$tmpdir"' EXIT
 
 log "Loading bulk data from $BULK_DIR into $MYSQL_DB:$selected"
-
+#
 # Process zips smallest first
 mapfile -t zips < <(find "$BULK_DIR" -maxdepth 1 -name '*_full.zip' -printf '%s\t%p\n' |
                     sort -n | cut -f2-)
-#
 failed=0
 for zip in "${zips[@]}"; do
   [[ -f "$zip" ]] || continue
@@ -120,10 +119,9 @@ for zip in "${zips[@]}"; do
     failed=1
     continue
   fi
-
+#
   csvrows=$(( $(wc -l < "$csvpath") - 1 ))
   clause=$(load_columns_clause "$table")
-#
   # One transaction: a warning rolls the whole table back.
   if ! out=$(mysql --local-infile=1 -N -B "$MYSQL_DB" 2>&1 <<EOF
 SET SESSION sql_mode = '$SHARADAR_SQL_MODE';

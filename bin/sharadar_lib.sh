@@ -57,7 +57,7 @@ selected_tables() {
 }
 
 log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$*" >&2; }
-
+#
 # Columns of a table, comma separated, in table order.
 table_columns() {
   local table="$1"
@@ -66,7 +66,7 @@ table_columns() {
     FROM INFORMATION_SCHEMA.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table';"
 }
-#
+
 # CSV header must equal the table's column list.
 check_columns() {
   local table="$1" csv="$2"

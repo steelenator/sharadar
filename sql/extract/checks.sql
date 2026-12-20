@@ -58,7 +58,7 @@ SELECT CONCAT('  ', ticker, ' split ', ratio, ' on ', splitdate, ': ', badrows,
 FROM check_splits
 ORDER BY ticker, splitdate;
 SET @bad = @bad + IF(@split_problems > {{SPLIT_QUARANTINE_MAX}}, @split_problems, 0);
-
+-- 
 -- 3. Latest date coverage.
 SELECT COUNT(*) INTO @stockrows FROM stocks WHERE date = @maxdate;
 SELECT COUNT(*) INTO @unmapped FROM stocks s

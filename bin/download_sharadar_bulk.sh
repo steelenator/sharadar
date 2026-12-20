@@ -48,9 +48,8 @@ failures=0
 for table in "${TABLES[@]}"; do
   out="$DEST/${table}_full.zip"
   url="${BASE}/${table}?years=full&api_key=${API_KEY}"
-
-  log "  $table"
 #
+  log "  $table"
   if [[ -f "$out" && -s "$out" ]]; then
     # Conditional download: only fetch if remote is newer than local file
     tmp=$(mktemp)

@@ -42,7 +42,7 @@ log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >&2; }
 
 mkdir -p "$SCHEMA_DIR"
 log "Downloading schemas into $SCHEMA_DIR"
-
+#
 changed=()
 failed=()
 for table in "${TABLES[@]}"; do
@@ -71,7 +71,6 @@ for table in "${TABLES[@]}"; do
     failed+=("$table")
   fi
 done
-#
 if [[ ${#changed[@]} -gt 0 ]]; then
   log "WARNING: schema(s) changed: ${changed[*]}"
   log "  Review: git -C $SCHEMA_DIR diff ."
