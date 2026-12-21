@@ -34,7 +34,9 @@ if (! exists("%||%", baseenv())) {
 
 ## env.value("X", "d"): ${X:-d}.  An empty value counts as unset, as in
 ## bash.  Command line options default to these (see bin/).
-env.value <- function(name, default = "")
+env.value <- function(
+    name,
+    default = "")
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -54,7 +56,9 @@ env.value <- function(name, default = "")
 ## The value of option KEY in OPT (a docopt list) if it was given, else
 ## environment variable VAR, else DEFAULT.  The daily runs the extract
 ## in-process with no options, so its settings come from the environment.
-option.value <- function(opt, key, var, default = "")
+option.value <- function(
+    opt, key, var,
+    default = "")
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -91,7 +95,7 @@ whole.number <- function(value, name)
     }
     return(as.numeric(value))
 }
-
+
 ### --- run log ---------------------------------------------------------------
 ###
 ### The status mail carries this run's output.  The bash script tees into
@@ -123,7 +127,9 @@ run.log.stop <- function(con)
 }
 
 ## Shorten a log message to at most N characters, with "..." when cut.
-short.text <- function(x, n = 80)
+short.text <- function(
+    x,
+    n = 80)
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -141,7 +147,9 @@ short.text <- function(x, n = 80)
 }
 
 ## Up to N items separated by spaces, then "..." and the number left out.
-cap.list <- function(x, n = 6)
+cap.list <- function(
+    x,
+    n = 6)
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -156,7 +164,7 @@ cap.list <- function(x, n = 6)
     }
     return(sprintf("%s ... +%d", paste(x[seq_len(n)], collapse = " "), length(x) - n))
 }
-
+
 ### --- tables --------------------------------------------------------------
 
 ## The tables named in TABLES, a space- or comma-separated list (all of
@@ -212,12 +220,14 @@ read.api.key <- function(key.file)
     }
     return(gsub("[[:space:]]", "", lines[1]))
 }
-
+
 ### --- SQL files -------------------------------------------------------------
 
 ## Text of sql/NAME.sql with every {{VAR}} replaced by vars[["VAR"]].
 ## Stops if a placeholder is left over.
-sql.file <- function(name, vars = list())
+sql.file <- function(
+    name,
+    vars = list())
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -237,7 +247,10 @@ sql.file <- function(name, vars = list())
     return(sql.fill(paste(lines, collapse = "\n"), vars, name))
 }
 
-sql.fill <- function(txt, vars = list(), what = "sql")
+sql.fill <- function(
+    txt,
+    vars = list(),
+    what = "sql")
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -282,14 +295,25 @@ sql.split.lines <- function(txt)
     stmts <- character(); starts <- integer(); echos <- character()
     cur <- character()
     start <- NA_integer_
-    blank <- function(x) grepl("^[ \t\r]*$", x)
-    comment <- function(x) grepl("^[ \t]*--([ \t]|$)", x) || grepl("^[ \t]*#", x)
-    directive <- function(x) grepl("^[ \t]*DELIMITER[ \t]+", x, ignore.case = TRUE)
+    blank <- function(x)
+    {
+        return(grepl("^[ \t\r]*$", x))
+    }
+    comment <- function(x)
+    {
+        return(grepl("^[ \t]*--([ \t]|$)", x) || grepl("^[ \t]*#", x))
+    }
+    directive <- function(x)
+    {
+        return(grepl("^[ \t]*DELIMITER[ \t]+", x, ignore.case = TRUE))
+    }
+
     for (i in seq_along(lines)) {
         ln <- lines[i]
         if (is.na(start) && (blank(ln) || comment(ln) || directive(ln))) {
             if (directive(ln)) {
-                delim <- sub("^[ \t]*DELIMITER[ \t]+([^ \t]+).*$", "\\1", ln, ignore.case = TRUE)
+                delim <- sub("^[ \t]*DELIMITER[ \t]+([^ \t]+).*$", "\\1", ln,
+                             ignore.case = TRUE)
             }
             next
         }
@@ -303,7 +327,8 @@ sql.split.lines <- function(txt)
             if (nzchar(stmt)) {
                 echo <- sub("^[ \t]+", "", paste(cur, collapse = "\n"))
                 echo <- sub("[ \t\r\n]+$", "", echo)
-                stmts <- c(stmts, stmt); starts <- c(starts, start); echos <- c(echos, echo)
+                stmts <- c(stmts, stmt); starts <- c(starts, start)
+                echos <- c(echos, echo)
             }
             cur <- character()
             start <- NA_integer_
@@ -316,9 +341,10 @@ sql.split.lines <- function(txt)
         echo <- sub("[ \t\r\n]+$", "", sub("^[ \t]+", "", paste(cur, collapse = "\n")))
         stmts <- c(stmts, stmt); starts <- c(starts, start); echos <- c(echos, echo)
     }
-    return(data.frame(stmt = stmts, line = starts, echo = echos, stringsAsFactors = FALSE))
+    return(data.frame(stmt = stmts, line = starts, echo = echos,
+                      stringsAsFactors = FALSE))
 }
-
+
 sql.split <- function(txt)
 {
     if (getOption("warn") > 0) {
@@ -367,7 +393,7 @@ blob.as.text <- function(x)
     }, character(1))
     return(unname(y))
 }
-
+
 ## A data frame as mysql -N -B prints it: one tab-separated line per row,
 ## NULL for NA, dates as YYYY-MM-DD.
 rows.as.lines <- function(df)
@@ -398,11 +424,11 @@ rows.as.lines <- function(df)
             y <- as.character(x)
         }
         y[is.na(x)] <- "NULL"
-        y
+        return(y)
     })
     return(do.call(paste, c(cols, sep = "\t")))
 }
-
+
 ### --- database ----------------------------------------------------------------
 
 ## Open a connection to DB, set up like a mysql client session.
@@ -415,7 +441,9 @@ rows.as.lines <- function(df)
 ##   START TRANSACTION statement would not hold.  sql.session() maps
 ##   START TRANSACTION / COMMIT / ROLLBACK to dbBegin/dbCommit/dbRollback.
 ## - sql.mode: the extract's --init-command.
-db.open <- function(dbname, sql.mode = NULL)
+db.open <- function(
+    dbname,
+    sql.mode = NULL)
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -426,18 +454,20 @@ db.open <- function(dbname, sql.mode = NULL)
     }
 
     ## CLIENT_LOCAL_FILES: allow LOAD DATA LOCAL INFILE (the upsert).
-    db <- RMariaDB::dbConnect(drv = RMariaDB::MariaDB(), dbname = dbname, bigint = "numeric",
+    db <- RMariaDB::dbConnect(drv = RMariaDB::MariaDB(), dbname = dbname,
+                              bigint = "numeric",
                               client.flag = RMariaDB::CLIENT_LOCAL_FILES)
     ok <- FALSE
     on.exit(if (! ok) try(DBI::dbDisconnect(db), silent = TRUE))
     DBI::dbExecute(db, "SET time_zone = 'SYSTEM'", immediate = TRUE)
     if (! is.null(sql.mode)) {
-        DBI::dbExecute(db, sprintf("SET SESSION sql_mode = '%s'", sql.mode), immediate = TRUE)
+        DBI::dbExecute(db, sprintf("SET SESSION sql_mode = '%s'", sql.mode),
+                       immediate = TRUE)
     }
     ok <- TRUE
     return(db)
 }
-
+
 ## RMariaDB's error text without its "Error executing query: " prefix.
 db.error.text <- function(e)
 {
@@ -459,11 +489,10 @@ db.run.statement <- function(db, stmt)
     }
 
     if (sql.returns.rows(stmt)) {
-        rows.as.lines(DBI::dbGetQuery(db, stmt, immediate = TRUE))
-    } else {
-        DBI::dbExecute(db, stmt, immediate = TRUE)
-        character()
+        return(rows.as.lines(DBI::dbGetQuery(db, stmt, immediate = TRUE)))
     }
+    DBI::dbExecute(db, stmt, immediate = TRUE)
+    return(character())
 }
 
 ## Like `mysql -N -B DB [--init-command=sql_mode] < SCRIPT 2>&1`: one
@@ -475,7 +504,10 @@ db.run.statement <- function(db, stmt)
 ## with the failed statement echoed between dashed lines and
 ## "ERROR <errno> (<sqlstate>) at line <n>: <message>" (the upsert, whose
 ## failure text goes into the log).
-sql.session <- function(dbname, script, sql.mode = NULL, client.errors = FALSE)
+sql.session <- function(
+    dbname, script,
+    sql.mode      = NULL,
+    client.errors = FALSE)
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -497,6 +529,7 @@ sql.session <- function(dbname, script, sql.mode = NULL, client.errors = FALSE)
     on.exit(try(DBI::dbDisconnect(db), silent = TRUE))
     in.txn <- FALSE
     parts <- sql.split.lines(script)
+
     for (k in seq_len(nrow(parts))) {
         stmt <- parts$stmt[k]
         word <- toupper(gsub("[[:space:]]+", " ", stmt))
@@ -521,8 +554,11 @@ sql.session <- function(dbname, script, sql.mode = NULL, client.errors = FALSE)
             if (in.txn) {
                 try(DBI::dbRollback(db), silent = TRUE)
             }
-            err <- if (client.errors) mysql.error.block(db, parts$echo[k], parts$line[k], res)
-                   else sprintf("ERROR: %s", db.error.text(res))
+            err <- if (client.errors) {
+                mysql.error.block(db, parts$echo[k], parts$line[k], res)
+            } else {
+                sprintf("ERROR: %s", db.error.text(res))
+            }
             return(list(ok = FALSE, out = c(out, err)))
         }
         out <- c(out, res)
@@ -569,7 +605,10 @@ db.value <- function(dbname, sql)
     }
 
     lines <- rows.as.lines(db.query(dbname, sql)[, 1, drop = FALSE])
-    if (length(lines) == 0) "" else lines[1]
+    if (length(lines) == 0) {
+        return("")
+    }
+    return(lines[1])
 }
 
 ## The error report the mysql client writes for a failed statement:
@@ -594,10 +633,12 @@ mysql.error.block <- function(db, echo, line, e)
 
     d <- tryCatch({
         DBI::dbExecute(db,
-                       paste0("GET DIAGNOSTICS CONDITION 1 @shr_state = RETURNED_SQLSTATE, ",
+                       paste0("GET DIAGNOSTICS CONDITION 1 ",
+                              "@shr_state = RETURNED_SQLSTATE, ",
                               "@shr_errno = MYSQL_ERRNO, @shr_msg = MESSAGE_TEXT"),
                        immediate = TRUE)
-        DBI::dbGetQuery(db, "SELECT @shr_errno AS errno, @shr_state AS state, @shr_msg AS msg",
+        DBI::dbGetQuery(
+            db, "SELECT @shr_errno AS errno, @shr_state AS state, @shr_msg AS msg",
                         immediate = TRUE)
     }, error = function(e2) NULL)
     if (is.null(d) || nrow(d) == 0 || is.na(d$errno[1])) {
@@ -608,6 +649,7 @@ mysql.error.block <- function(db, echo, line, e)
         msg <- d$msg[1]
     }
     at <- if (is.na(line)) "" else sprintf(" at line %d", line)
-    return(c("--------------", strsplit(echo, "\n", fixed = TRUE)[[1]], "--------------", "",
+    return(c("--------------", strsplit(echo, "\n", fixed = TRUE)[[1]],
+             "--------------", "",
       sprintf("%s%s: %s", head, at, msg)))
 }

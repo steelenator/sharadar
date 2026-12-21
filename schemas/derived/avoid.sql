@@ -28,6 +28,11 @@ CREATE TABLE IF NOT EXISTS `avoid` (
 -- already has adjusted open/close; only closeunadj is 3-decimal and misses
 -- K_TOL=0.02 (e.g. 0.015/1.55 = 0.009677 vs 0.01).  Benign rounding, not
 -- missing split-adjusted history.
--- INSERT INTO avoid (permaticker, ticker, reason, event_date, from_date, until_date, source, added_at, last_seen_at, resolved_at, note)
--- VALUES (639468, 'LICN', 'unadjusted_split', '2026-11-20', CURDATE(), CURDATE(), 'ignore', NOW(), NOW(), NOW(),
---   'LICN 2026-11-20 1-for-100 split: open/close already adjusted; closeunadj is 3-decimal and misses K_TOL=0.02 (e.g. 0.015/1.55 = 0.009677 vs 0.01). Benign rounding, not missing split-adjusted history.');
+-- INSERT INTO avoid (permaticker, ticker, reason, event_date, from_date, until_date,
+--                    source, added_at, last_seen_at, resolved_at, note)
+-- VALUES (639468, 'LICN', 'unadjusted_split', '2026-11-20', CURDATE(), CURDATE(),
+--         'ignore', NOW(), NOW(), NOW(),
+--   'LICN 2026-11-20 1-for-100 split: open/close already adjusted; closeunadj is
+--   3-decimal
+--   and misses K_TOL=0.02 (e.g. 0.015/1.55 = 0.009677 vs 0.01). Benign rounding, not
+--   missing split-adjusted history.');

@@ -10,7 +10,8 @@
 program.name <- "update-sharadar-daily"
 
 ## Follow symlinks (e.g. ~/bin -> ~/sharadar/bin) back into the checkout.
-file.arg <- sub("^--file=", "", grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE))
+file.arg <- sub("^--file=", "",
+                grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE))
 sharadar.root <- normalizePath(file.path(dirname(normalizePath(file.arg)), ".."))
 
 library(docopt)
@@ -23,7 +24,7 @@ source(file.path(lib.dir, "params.R"))
 source(file.path(lib.dir, "sharadar.R"))
 source(file.path(lib.dir, "extract.R"))
 source(file.path(lib.dir, "daily.R"))
-
+
 doc <- "Sharadar daily update (%s)
 
 Pull new and changed rows of the Sharadar tables from the API, upsert
@@ -37,11 +38,14 @@ Usage:
 Options:
   -d --db=NAME               Database (MYSQL_DB) [default: %s].
   --tables=LIST              Tables to update, comma-separated (TABLES) [default: %s].
-  --lookback=DAYS            Days back for tables without lastupdated (LOOKBACK) [default: %s].
+  --lookback=DAYS            Days back for tables without lastupdated
+                             (LOOKBACK) [default: %s].
   --holdings-weekday=DAY     Weekday (1-7, date +%%u) to pull the 13F tables,
                              or any (HOLDINGS_WEEKDAY) [default: %s].
-  --holdings-lookback=DAYS   Days back for the 13F tables (HOLDINGS_LOOKBACK) [default: %s].
-  --holdings-max-pages=N     Page limit for the 13F tables (HOLDINGS_MAX_PAGES) [default: %s].
+  --holdings-lookback=DAYS   Days back for the 13F tables (HOLDINGS_LOOKBACK)
+                             [default: %s].
+  --holdings-max-pages=N     Page limit for the 13F tables (HOLDINGS_MAX_PAGES)
+                             [default: %s].
   --repull-chunk=N           Tickers per split re-pull request, at most 30
                              (REPULL_CHUNK) [default: %s].
   --key-file=FILE            Sharadar API key file (KEY_FILE) [default: %s].
@@ -50,12 +54,15 @@ Options:
   --stale-days=DAYS          Fail if MAX(stocks.date) is older (STALE_DAYS) [default: %s].
   -m --mail-to=ADDR          Status mail recipient (MAIL_TO, else USER) [default: %s].
   -s --mail-on-success       Mail the status even when all is well (MAIL_ON_SUCCESS=1).
-  --mail-log-lines=N         Run log lines in the mail, 0 for all (MAIL_LOG_LINES) [default: %s].
+  --mail-log-lines=N         Run log lines in the mail, 0 for all
+                             (MAIL_LOG_LINES) [default: %s].
   --mail-cmd=CMD             Mail command, run by sh (MAIL_CMD) [default: %s].
-  --avoid-max-days=DAYS      Escalate avoid entries open this long (AVOID_MAX_DAYS) [default: %s].
+  --avoid-max-days=DAYS      Escalate avoid entries open this long
+                             (AVOID_MAX_DAYS) [default: %s].
   --avoid-surge-max=N        New auto quarantines that are unexpected
                              (AVOID_SURGE_MAX) [default: %s].
-  --avoid-stale-state=FILE   Escalated stale avoid tickers (AVOID_STALE_STATE) [default: %s].
+  --avoid-stale-state=FILE   Escalated stale avoid tickers (AVOID_STALE_STATE)
+                             [default: %s].
   -x --no-extract            Do not update extract_daily (RUN_EXTRACT=0).
   --curl=CMD                 curl command, e.g. a fake API for tests (CURL) [default: %s].
   -a --alert                 Email R errors outside the update itself to the user.
@@ -121,7 +128,7 @@ if (is.verbose) {
 } else {
     logr_setlevel(LOGR_LEVELS$INFO)
 }
-
+
 if (interactive()) {
     options(error = recover)
 } else {

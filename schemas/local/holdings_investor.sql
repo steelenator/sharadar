@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS `holdings_investor` (
   `percentoftotal` DOUBLE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE UNIQUE INDEX `holdings_investor_date_investorid_idx` ON `holdings_investor` (`date`, `investorid`);
+CREATE UNIQUE INDEX `holdings_investor_date_investorid_idx`
+    ON `holdings_investor` (`date`, `investorid`);
 
-CREATE INDEX IF NOT EXISTS `holdings_investor_investorid_idx` ON `holdings_investor` (`investorid`);
+CREATE INDEX IF NOT EXISTS `holdings_investor_investorid_idx`
+    ON `holdings_investor` (`investorid`);

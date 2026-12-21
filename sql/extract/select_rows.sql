@@ -8,7 +8,8 @@ SELECT s.date, m.permaticker, s.ticker, m.curticker,
   dv.divadj * {{K}},
   s.close * s.volume,
   d.marketcap, d.ev, d.evebit, d.evebitda, d.pb, d.pe, d.ps,
-  m.exchange, m.category, m.currency, m.sector, m.industry, m.scalemarketcap, m.isdelisted,
+  m.exchange, m.category, m.currency, m.sector, m.industry, m.scalemarketcap,
+  m.isdelisted,
   IF({{LASTDAY}}, 1, 0),
   CASE WHEN {{LASTDAY}} THEN
     (SELECT LEFT(GROUP_CONCAT(DISTINCT a.action ORDER BY a.action), 255)

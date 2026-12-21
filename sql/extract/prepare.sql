@@ -13,7 +13,8 @@
 CREATE OR REPLACE TABLE extract_cand ENGINE=InnoDB AS
 SELECT ticker, permaticker,
   COALESCE(firstpricedate, DATE '1900-01-01') AS a,
-  IF(isdelisted = 'Y', COALESCE(lastpricedate, DATE '2099-12-31'), DATE '2099-12-31') AS b,
+  IF(isdelisted = 'Y', COALESCE(lastpricedate, DATE '2099-12-31'),
+     DATE '2099-12-31') AS b,
   lastupdated, isdelisted, lastpricedate, exchange, category, currency, sector, industry,
   scalemarketcap,
   FIRST_VALUE(ticker) OVER (PARTITION BY permaticker
@@ -24,7 +25,8 @@ ALTER TABLE extract_cand ADD KEY (ticker);
 
 CREATE OR REPLACE TABLE extract_segs ENGINE=InnoDB AS
 SELECT ticker, p AS d0,
-  COALESCE(LEAD(p) OVER (PARTITION BY ticker ORDER BY p) - INTERVAL 1 DAY, DATE '2099-12-31') AS d1
+  COALESCE(LEAD(p) OVER (PARTITION BY ticker ORDER BY p) - INTERVAL 1 DAY,
+           DATE '2099-12-31') AS d1
 FROM (
   SELECT ticker, DATE '1900-01-01' AS p FROM extract_cand
   UNION SELECT ticker, a FROM extract_cand
@@ -41,7 +43,8 @@ FROM (
   SELECT g.ticker, g.d0, g.d1, c.permaticker, c.curticker, c.isdelisted, c.lastpricedate,
     c.exchange, c.category, c.currency, c.sector, c.industry, c.scalemarketcap,
     ROW_NUMBER() OVER (PARTITION BY g.ticker, g.d0
-      ORDER BY (g.d0 BETWEEN c.a AND c.b) DESC, c.lastupdated DESC, c.permaticker DESC) AS rn
+      ORDER BY (g.d0 BETWEEN c.a AND c.b) DESC, c.lastupdated DESC,
+        c.permaticker DESC) AS rn
   FROM extract_segs g JOIN extract_cand c ON c.ticker = g.ticker
 ) w
 WHERE rn = 1;

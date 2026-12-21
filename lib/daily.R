@@ -46,7 +46,8 @@
 
 ## The settings, from OPT (docopt's list; see bin/update-sharadar-daily),
 ## or from the environment for options not given.  Stops on a bad number.
-daily.config <- function(opt = list())
+daily.config <- function(
+    opt = list())
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -73,7 +74,8 @@ daily.config <- function(opt = list())
         db                 = option.value(opt, "--db", "MYSQL_DB", "sharadar"),
         tables             = option.value(opt, "--tables", "TABLES", ""),
         lookback           = number("--lookback", "LOOKBACK", "7"),
-        holdings.weekday   = option.value(opt, "--holdings-weekday", "HOLDINGS_WEEKDAY", "6"),
+        holdings.weekday   = option.value(opt, "--holdings-weekday", "HOLDINGS_WEEKDAY",
+                                          "6"),
         holdings.lookback  = number("--holdings-lookback", "HOLDINGS_LOOKBACK", "45"),
         holdings.max.pages = number("--holdings-max-pages", "HOLDINGS_MAX_PAGES", "1000"),
         repull.chunk       = min(number("--repull-chunk", "REPULL_CHUNK", "30"),
@@ -111,7 +113,7 @@ new.daily.state <- function()
     st$pull.label <- ""              # table and start date for the one-line table summary
     st$pages <- 0
     st$windows <- NA_integer_
-    st$verbose <- TRUE               # FALSE during re-pulls: tally instead of logging every ticker
+    st$verbose <- TRUE   # FALSE during re-pulls: tally instead of logging every ticker
     st$quiet.n <- 0
     st$quiet.changed <- 0
     st$quiet.affected <- 0
@@ -178,7 +180,7 @@ is.wanted <- function(st, table)
 
     return(table %in% st$selected)
 }
-
+
 ### --- pure helpers (tests/test-daily.R) -----------------------------------------
 
 ## Lines of a downloaded page, newline-normalized (the API omits the final
@@ -217,7 +219,10 @@ csv.field <- function(lines, col)
         }
         f <- strsplit(paste0(ln, ",\001"), ",", fixed = TRUE)[[1]]
         f <- f[-length(f)]
-        if (col <= length(f)) f[col] else ""
+        if (col <= length(f)) {
+            return(f[col])
+        }
+        return("")
     }, character(1), USE.NAMES = FALSE))
 }
 
@@ -288,9 +293,10 @@ tickers.with.splits <- function(data.lines)
         return(character())
     }
     act <- csv.field(data.lines, 2)
-    return(radix.sort.unique(csv.field(data.lines[act %in% c("split", "adrratiosplit")], 3)))
+    split.lines <- data.lines[act %in% c("split", "adrratiosplit")]
+    return(radix.sort.unique(csv.field(split.lines, 3)))
 }
-
+
 ## "a=1 b=2 " from tickers CSV data lines, as cut -f1 | sort | uniq -c.
 ticker.labels <- function(data.lines)
 {
@@ -302,7 +308,8 @@ ticker.labels <- function(data.lines)
 
     lab <- csv.field(data.lines, 1)
     u <- radix.sort.unique(lab)
-    return(paste0(vapply(u, function(l) sprintf("%s=%d ", l, sum(lab == l)), character(1)),
+    return(paste0(vapply(u, function(l) sprintf("%s=%d ", l, sum(lab == l)),
+                         character(1)),
                   collapse = ""))
 }
 
@@ -336,7 +343,8 @@ ticker.chunks <- function(tickers, n)
     return(unname(vapply(split(tickers, idx), paste, character(1), collapse = ",")))
 }
 
-## "a, b" from a vector, first occurrence order (awk '!seen[$0]++' | paste -sd, | sed 's/,/, /g').
+## "a, b" from a vector, first occurrence order
+## (awk '!seen[$0]++' | paste -sd, | sed 's/,/, /g').
 join.unique <- function(x)
 {
     return(paste(unique(x), collapse = ", "))
@@ -402,11 +410,16 @@ next.stale.state <- function(current, mailed, mailed.ok)
         )
     }
 
-    if (mailed.ok) current else current[current %in% mailed]
+    if (mailed.ok) {
+        return(current)
+    }
+    return(current[current %in% mailed])
 }
-
+
 ## Rewrite AVOID_STALE_STATE (atomically) if it changes.
-save.avoid.stale.state <- function(st, cfg, mailed.ok = FALSE)
+save.avoid.stale.state <- function(
+    st, cfg,
+    mailed.ok = FALSE)
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -455,8 +468,9 @@ find.newly.stale.avoids <- function(st, cfg)
 
     st$avoid.stale.new <- newly.stale(stale.ticker.set(st$avoid$stale.tickers %||% ""),
                                       mailed.stale.set(cfg$avoid.stale.state))
+    return(invisible())
 }
-
+
 ### --- downloading ------------------------------------------------------------
 
 ## One request into PAGE, newline-terminated.  Writes the header to CSV if
@@ -485,7 +499,8 @@ fetch.page <- function(st, cfg, table, query, page, csv)
                    params$base.url, table, st$api.key, query, cfg$page.limit)
     unlink(page)
     out <- suppressWarnings(system2(cfg$curl,
-                                    shQuote(c("-fsS", "--retry", "3", "--retry-delay", "5",
+                                    shQuote(c("-fsS", "--retry", "3",
+                                              "--retry-delay", "5",
                                               "-o", page, url)),
                                     stdout = TRUE, stderr = TRUE))
     status <- attr(out, "status") %||% 0L
@@ -649,6 +664,7 @@ fetch.windowed <- function(st, cfg, table, query, csv, floor, max.pages)
                 total <- total + st$page.rows
                 break
             }
+
             lines <- st$page.lines
             if (is.null(col)) {
                 col <- match("date", strsplit(lines[1], ",", fixed = TRUE)[[1]])
@@ -678,7 +694,7 @@ fetch.windowed <- function(st, cfg, table, query, csv, floor, max.pages)
     st$fetched <- total
     return(TRUE)
 }
-
+
 ### --- loading ----------------------------------------------------------------
 
 table.columns <- function(cfg, table)
@@ -710,7 +726,7 @@ check.columns <- function(cfg, table, csv)
     header <- tolower(gsub("\r", "", page.lines.head(csv), fixed = TRUE))
     dbcols <- tryCatch(table.columns(cfg, table), error = function(e) {
         writeLines(sprintf("ERROR: %s", db.error.text(e)))
-        ""
+        return("")
     })
     if (dbcols == "NULL") {
         dbcols <- ""
@@ -751,17 +767,20 @@ upsert.csv <- function(st, cfg, table, csv)
     ## As in bash, a failed lookup shows its error and the load then fails.
     q <- function(name)
     {
-        tryCatch(db.value(cfg$db, sql.file(name, list(TABLE = table))),
-                 error = function(e) {
-                     writeLines(sprintf("ERROR: %s", db.error.text(e)))
-                     ""
-                 })
+        return(tryCatch(db.value(cfg$db, sql.file(name, list(TABLE = table))),
+                        error = function(e) {
+                            writeLines(sprintf("ERROR: %s", db.error.text(e)))
+                            return("")
+                        }))
     }
     clause <- q("daily/load_columns_clause")
-    clause <- gsub("@@TABLE_CODE_SQL@@", gsub("\n", " ", params$table.code.sql, fixed = TRUE),
+    code.sql <- gsub("\n", " ", params$table.code.sql, fixed = TRUE)
+    clause <- gsub("@@TABLE_CODE_SQL@@", code.sql,
                    clause, fixed = TRUE)
     updates <- q("daily/upsert_updates")
-    script <- sql.file("daily/upsert", list(SQL_MODE = params$sql.mode, TABLE = table, CSV = csv,
+    script <- sql.file("daily/upsert",
+                       list(SQL_MODE = params$sql.mode, TABLE = table,
+                            CSV = csv,
                                             CLAUSE = clause, UPDATES = updates))
     res <- sql.session(cfg$db, script, client.errors = TRUE)
     if (! res$ok) {
@@ -777,10 +796,14 @@ upsert.csv <- function(st, cfg, table, csv)
     st$affected <- as.numeric(affected)
     return(TRUE)
 }
-
+
 ## update_table TABLE QUERY [MAX_PAGES] [CSV-NAME] [FLOOR]
 ## With FLOOR, fetches with fetch_windowed (QUERY without from/to/sort).
-pull.table <- function(st, cfg, table, query, max.pages = cfg$max.pages, name = table, floor = "")
+pull.table <- function(
+    st, cfg, table, query,
+    max.pages = cfg$max.pages,
+    name      = table,
+    floor     = "")
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -799,7 +822,6 @@ pull.table <- function(st, cfg, table, query, max.pages = cfg$max.pages, name = 
             is_string(floor)
         )
     }
-
     csv <- file.path(st$tmpdir, paste0(name, ".csv"))
     ok <- if (nzchar(floor)) {
         fetch.windowed(st, cfg, table, query, csv, floor, max.pages)
@@ -816,11 +838,13 @@ pull.table <- function(st, cfg, table, query, max.pages = cfg$max.pages, name = 
     if (st$fetched == 0) {
         if (st$verbose) {
             logr_info("%s: no changes", st$pull.label)
-            st$table.stats[[length(st$table.stats) + 1]] <- list(table = table, fetched = 0,
+            st$table.stats[[length(st$table.stats) + 1]] <-
+                list(table = table, fetched = 0,
                                                                  staged = 0, affected = 0)
         }
         return(invisible())
     }
+
     if (! check.columns(cfg, table, csv)) {
         daily.fail(st, sprintf("%s: CSV columns do not match table", table))
         st$failed.tables <- c(st$failed.tables, table)
@@ -836,8 +860,9 @@ pull.table <- function(st, cfg, table, query, max.pages = cfg$max.pages, name = 
             st$quiet.affected <- st$quiet.affected + st$affected
         }
     } else {
-        st$table.stats[[length(st$table.stats) + 1]] <- list(table = table, fetched = st$fetched,
-                                                       staged = st$staged, affected = st$affected)
+        st$table.stats[[length(st$table.stats) + 1]] <-
+            list(table = table, fetched = st$fetched,
+                 staged = st$staged, affected = st$affected)
         windows <- if (is.na(st$windows)) "" else sprintf(", %d windows", st$windows)
         logr_info("%s: %s rows, %d pages%s, upsert %s",
                   st$pull.label, st$fetched, st$pages, windows, st$affected)
@@ -886,7 +911,8 @@ repull.split.actions <- function(st, cfg)
     st$quiet.n <- 0; st$quiet.changed <- 0; st$quiet.affected <- 0
     chunks <- ticker.chunks(tickers, cfg$repull.chunk)
     for (i in seq_along(chunks)) {
-        query <- sprintf("ticker=%s&from=%s&to=%s&sort=date.asc", chunks[i], params$from.all,
+        query <- sprintf("ticker=%s&from=%s&to=%s&sort=date.asc", chunks[i],
+                         params$from.all,
                          params$to.all)
         pull.table(st, cfg, "actions", query,
                      cfg$max.pages, sprintf("actions_repull_%d", i))
@@ -911,10 +937,11 @@ repull.split.prices <- function(st, cfg)
     }
 
     ## A failed lookup is shown (not hidden) and the re-pull goes on without it.
-    avoid.tickers <- tryCatch(db.query(cfg$db, sql.file("daily/split_avoid_tickers"))[[1]],
+    avoid.tickers <- tryCatch(
+        db.query(cfg$db, sql.file("daily/split_avoid_tickers"))[[1]],
                               error = function(e) {
                                   writeLines(sprintf("ERROR: %s", db.error.text(e)))
-                                  character()
+                                  return(character())
                               })
     all <- c(st$split.tickers, as.character(avoid.tickers))
     all <- radix.sort.unique(all[grepl("[^[:space:]]", all)])
@@ -979,9 +1006,11 @@ pull.lastupdated.tables <- function(st, cfg)
         }
         since <- db.value.or.error(
             cfg,
-            sprintf("SELECT DATE_SUB(MAX(lastupdated), INTERVAL 1 DAY) FROM `%s`;", table))
+            sprintf("SELECT DATE_SUB(MAX(lastupdated), INTERVAL 1 DAY) FROM `%s`;",
+                    table))
         if (! is.iso.date(since)) {
-            daily.fail(st, sprintf("%s: no MAX(lastupdated) (%s); load the bulk file first",
+            daily.fail(st, sprintf(
+                "%s: no MAX(lastupdated) (%s); load the bulk file first",
                                    table, since))
             st$failed.tables <- c(st$failed.tables, table)
             next
@@ -989,7 +1018,8 @@ pull.lastupdated.tables <- function(st, cfg)
         st$pull.label <- sprintf("  %s since %s", table, since)
         if (table == "tickers") {
             ## tickers has no trade-date window; from/to would filter lastpricedate.
-            pull.table(st, cfg, table, sprintf("lastupdated.gte=%s&sort=permaticker.asc", since))
+            pull.table(st, cfg, table,
+                       sprintf("lastupdated.gte=%s&sort=permaticker.asc", since))
         } else if (table %in% c("stocks", "daily")) {
             floor <- db.value.or.error(cfg, sprintf("SELECT MIN(date) FROM `%s`;", table))
             if (! is.iso.date(floor)) {
@@ -997,7 +1027,9 @@ pull.lastupdated.tables <- function(st, cfg)
                 st$failed.tables <- c(st$failed.tables, table)
                 next
             }
-            pull.table(st, cfg, table, sprintf("lastupdated.gte=%s", since), cfg$max.pages, table,
+            pull.table(st, cfg, table, sprintf("lastupdated.gte=%s", since),
+                       cfg$max.pages,
+                       table,
                        floor)
         } else {
             pull.table(st, cfg, table,
@@ -1026,17 +1058,22 @@ pull.lookback.tables <- function(st, cfg)
         if (startsWith(table, "holdings")) {
             if (cfg$holdings.weekday != "any" &&
                 format(Sys.Date(), "%u") != cfg$holdings.weekday) {
-                logr_info("  %s: skipped (pulled on weekday %s only)", table, cfg$holdings.weekday)
+                logr_info("  %s: skipped (pulled on weekday %s only)", table,
+                          cfg$holdings.weekday)
                 next
             }
             from <- quarter.end.on.or.before(Sys.Date() - cfg$holdings.lookback)
             st$pull.label <- sprintf("  %s since %s", table, from)
-            pull.table(st, cfg, table, sprintf("from=%s&to=%s&sort=date.asc", from, params$to.all),
+            pull.table(st, cfg, table,
+                       sprintf("from=%s&to=%s&sort=date.asc", from,
+                               params$to.all),
                        cfg$holdings.max.pages)
         } else {
             from <- format(Sys.Date() - cfg$lookback)
             st$pull.label <- sprintf("  %s since %s", table, from)
-            pull.table(st, cfg, table, sprintf("from=%s&to=%s&sort=date.asc", from, params$to.all))
+            pull.table(st, cfg, table,
+                       sprintf("from=%s&to=%s&sort=date.asc", from,
+                               params$to.all))
             if (table == "actions") {
                 repull.split.actions(st, cfg)
                 repull.split.prices(st, cfg)
@@ -1045,7 +1082,7 @@ pull.lookback.tables <- function(st, cfg)
     }
     return(invisible())
 }
-
+
 ## Stale prices: the API answered but stocks did not move forward.
 check.stocks.fresh <- function(st, cfg)
 {
@@ -1058,7 +1095,8 @@ check.stocks.fresh <- function(st, cfg)
     }
 
     if (is.wanted(st, "stocks")) {
-        age <- db.value.or.error(cfg, "SELECT DATEDIFF(CURDATE(), MAX(date)) FROM stocks;")
+        age <- db.value.or.error(
+            cfg, "SELECT DATEDIFF(CURDATE(), MAX(date)) FROM stocks;")
         if (! grepl("^[0-9]+$", age)) {
             daily.fail(st, sprintf("stocks: could not read MAX(date): %s", age))
         } else if (as.numeric(age) > cfg$stale.days) {
@@ -1093,13 +1131,16 @@ update.extract <- function(st, cfg)
                                    paste(blocked, collapse = " ")))
         } else {
             env <- new.env()
-            extract.cfg <- extract.config(opt = list("--db" = cfg$db), mode = "incremental")
+            extract.cfg <- extract.config(opt = list("--db" = cfg$db),
+                                          mode = "incremental")
             extract.cfg$summary.file <- ""
             rc <- run.extract(cfg = extract.cfg, env = env)
             st$extract.summary <- env$summary
             if (rc != 0) {
                 daily.fail(st,
-                           "extract: bin/update-sharadar-extract incremental failed (rolled back)")
+                           paste("extract: bin/update-sharadar-extract incremental",
+                                 "failed",
+                                 "(rolled back)"))
             }
         }
     }
@@ -1124,7 +1165,8 @@ analyze.tables <- function(st, cfg)
         }
     }
     analyze.start <- epoch.secs()
-    res <- sql.session(cfg$db, sprintf("ANALYZE TABLE %s;", paste(analyze, collapse = ", ")))
+    res <- sql.session(cfg$db, sprintf("ANALYZE TABLE %s;",
+                                      paste(analyze, collapse = ", ")))
     out <- paste(res$out, collapse = "\n")
     if (! res$ok || grepl("(^|[^[:alnum:]_])error([^[:alnum:]_]|$)", out)) {
         daily.fail(st, sprintf("ANALYZE TABLE failed: %s", out))
@@ -1169,7 +1211,10 @@ fmt.day <- function(d)
         return("?")
     }
     x <- tryCatch(as.Date(d), error = function(e) NA)
-    if (is.na(x)) d else format(x, "%a %Y-%m-%d")
+    if (is.na(x)) {
+        return(d)
+    }
+    return(format(x, "%a %Y-%m-%d"))
 }
 
 extract.summary.value <- function(st, k)
@@ -1187,7 +1232,10 @@ extract.summary.value <- function(st, k)
         return("")
     }
     hit <- s[startsWith(s, paste0(k, "="))]
-    if (length(hit) == 0) "" else sub("^[^=]*=", "", hit[1])
+    if (length(hit) == 0) {
+        return("")
+    }
+    return(sub("^[^=]*=", "", hit[1]))
 }
 
 ## Classify avoid rows (all character; "-" for NULL, as the SQL prints).
@@ -1216,8 +1264,12 @@ avoid.from.rows <- function(active, cleared, recur, vanish, max.days)
               recur.tickers = "",
               vanish.count = 0, vanish.tickers = "", active.lines = character(),
               cleared.lines = character(),
-              stale.lines = character(), recur.lines = character(), vanish.lines = character())
-    dash <- function(x) ifelse(x == "-", "", x)
+              stale.lines = character(), recur.lines = character(),
+              vanish.lines = character())
+    dash <- function(x)
+    {
+        return(ifelse(x == "-", "", x))
+    }
     active.list <- stale.list <- new.auto.list <- character()
     for (i in seq_len(nrow(active))) {
         r <- active[i, ]
@@ -1234,7 +1286,8 @@ avoid.from.rows <- function(active, cleared, recur, vanish, max.days)
                 new.auto.list <- c(new.auto.list, r[[1]])
             }
         }
-        line <- sprintf("  - %s (%s, %s, since %s, %sd%s)%s", r[[1]], r[[6]], r[[2]], r[[4]],
+        line <- sprintf("  - %s (%s, %s, since %s, %sd%s)%s", r[[1]], r[[6]], r[[2]],
+                        r[[4]],
                         r[[5]], tag,
                         if (nzchar(note)) paste0(": ", note) else "")
         a$active.lines <- c(a$active.lines, line)
@@ -1247,14 +1300,16 @@ avoid.from.rows <- function(active, cleared, recur, vanish, max.days)
     a$active.tickers <- join.unique(active.list)
     a$stale.tickers <- join.unique(stale.list)
     a$new.auto.tickers <- join.unique(new.auto.list)
-
+
     for (i in seq_len(nrow(cleared))) {
         r <- cleared[i, ]
         ev <- dash(r[[3]])
         a$cleared.count <- a$cleared.count + 1
         a$cleared.lines <- c(a$cleared.lines,
-                             sprintf("  - %s cleared (%s%s, avoided %s..%s)", r[[1]], r[[2]],
-                                     if (nzchar(ev)) paste0(" ", ev) else "", r[[4]], r[[5]]))
+                             sprintf("  - %s cleared (%s%s, avoided %s..%s)", r[[1]],
+                                     r[[2]],
+                                     if (nzchar(ev)) paste0(" ", ev) else "",
+                                     r[[4]], r[[5]]))
     }
 
     recur.list <- character()
@@ -1266,7 +1321,7 @@ avoid.from.rows <- function(active, cleared, recur, vanish, max.days)
         a$recur.lines <- c(a$recur.lines,
                            sprintf("  - %s (%s%s) cleared on %s, quarantined again today",
                                    r[[1]], r[[2]],
-                                                  if (nzchar(ev)) paste0(" ", ev) else "", r[[5]]))
+                                   if (nzchar(ev)) paste0(" ", ev) else "", r[[5]]))
     }
     a$recur.tickers <- join.unique(recur.list)
 
@@ -1280,13 +1335,14 @@ avoid.from.rows <- function(active, cleared, recur, vanish, max.days)
                             sprintf(paste0("  - %s (%s%s) avoided since %s, ",
                                            "no stocks row on the latest date"),
                                     r[[1]], r[[3]],
-                                    if (nzchar(perm)) paste0(", permaticker ", perm) else "",
+                                    if (nzchar(perm)) paste0(", permaticker ", perm)
+                                    else "",
                                     r[[4]]))
     }
     a$vanish.tickers <- join.unique(vanish.list)
     return(a)
 }
-
+
 ## A query's rows as an all-character data frame ("NULL" for NULL); an
 ## error gives no rows (the bash hid these errors: 2>/dev/null || true).
 avoid.rows <- function(cfg, name)
@@ -1342,13 +1398,18 @@ avoid.summary.line <- function(a, max.days)
         )
     }
 
-    if (! (a$active.count > 0 || a$cleared.count > 0 || a$recur.count > 0 || a$vanish.count > 0)) {
+    if (! (a$active.count > 0 || a$cleared.count > 0 || a$recur.count > 0 ||
+           a$vanish.count > 0)) {
         return("")
     }
     extra <- ""
-    if (a$stale.count > 0) extra <- sprintf("%s; %d open >= %dd", extra, a$stale.count, max.days)
+    if (a$stale.count > 0) {
+        extra <- sprintf("%s; %d open >= %dd", extra, a$stale.count, max.days)
+    }
     if (a$recur.count > 0) extra <- sprintf("%s; %d recurrence(s)", extra, a$recur.count)
-    if (a$vanish.count > 0) extra <- sprintf("%s; %d vanished from stocks", extra, a$vanish.count)
+    if (a$vanish.count > 0) {
+        extra <- sprintf("%s; %d vanished from stocks", extra, a$vanish.count)
+    }
     return(short.text(sprintf("  avoid: %d active (%s; %d new), %d cleared today%s",
             a$active.count,
             if (nzchar(a$active.tickers)) {
@@ -1379,7 +1440,8 @@ is.avoid.alert <- function(verdict, a, stale.new, surge.max)
         )
     }
 
-    return(verdict != "OK" || nzchar(stale.new) || a$recur.count > 0 || a$vanish.count > 0 ||
+    return(verdict != "OK" || nzchar(stale.new) || a$recur.count > 0 ||
+               a$vanish.count > 0 ||
                a$new.auto.count >= surge.max)
 }
 
@@ -1400,16 +1462,19 @@ extract.verdict <- function(extract.max, stocks.max, prev.day, n.errors)
     }
 
     if (! nzchar(extract.max)) {
-        return(list(verdict = "ATTENTION", note = "extract_daily is empty or unreadable."))
+        return(list(verdict = "ATTENTION",
+                    note = "extract_daily is empty or unreadable."))
     }
     if (! nzchar(prev.day)) {
         return(list(verdict = "ATTENTION",
-                    note = "could not read the previous trading day from calendar.holiday."))
+                    note = paste("could not read the previous trading day",
+                                 "from calendar.holiday.")))
     }
     if (extract.max < prev.day) {
         return(list(verdict = "ATTENTION",
                     note = sprintf(paste0("extract_daily is through %s; ",
-                                          "downstream jobs need the previous trading day %s."),
+                                          "downstream jobs need the previous trading ",
+                                          "day %s."),
                                    fmt.day(extract.max), fmt.day(prev.day))))
     }
     note <- sprintf("extract_daily is current through %s (previous trading day %s)",
@@ -1434,9 +1499,10 @@ prev.trading.day <- function(cfg)
         )
     }
 
-    return(tryCatch(db.value(cfg$db, sql.file("daily/prev_trading_day")), error = function(e) ""))
+    return(tryCatch(db.value(cfg$db, sql.file("daily/prev_trading_day")),
+                    error = function(e) ""))
 }
-
+
 assess.extract <- function(st, cfg)
 {
     if (getOption("warn") > 0) {
@@ -1447,11 +1513,15 @@ assess.extract <- function(st, cfg)
         )
     }
 
-    q <- function(sql) tryCatch(db.value(cfg$db, sql), error = function(e) "")
+    q <- function(sql)
+    {
+        return(tryCatch(db.value(cfg$db, sql), error = function(e) ""))
+    }
     st$extract.max <- q("SELECT IFNULL(MAX(date),'') FROM extract_daily;")
     st$stocks.max <- q("SELECT IFNULL(MAX(date),'') FROM stocks;")
     st$prev.trading.day <- prev.trading.day(cfg)
-    v <- extract.verdict(st$extract.max, st$stocks.max, st$prev.trading.day, length(st$errors))
+    v <- extract.verdict(st$extract.max, st$stocks.max, st$prev.trading.day,
+                         length(st$errors))
     st$verdict <- v$verdict
     st$extract.note <- v$note
     return(invisible())
@@ -1477,14 +1547,14 @@ late.bars.note <- function(st, cfg)
         return(character())
     }
     if (as.numeric(n) <= 40) {
-        list <- tryCatch(db.value(cfg$db, sql.file("daily/late_bars_list", list(MAX = max))),
+        list <- tryCatch(
+            db.value(cfg$db, sql.file("daily/late_bars_list", list(MAX = max))),
                          error = function(e) "")
-        sprintf("  late %s bars not in extract: %s name(s): %s", max, n, list)
-    } else {
-        sprintf("  late %s bars not in extract: %s name(s)", max, n)
+        return(sprintf("  late %s bars not in extract: %s name(s): %s", max, n, list))
     }
+    return(sprintf("  late %s bars not in extract: %s name(s)", max, n))
 }
-
+
 ## Lines for splits dated after extract_daily; rows are "ticker date value".
 new.splits.lines <- function(rows, extract.max, stocks.max)
 {
@@ -1505,10 +1575,12 @@ new.splits.lines <- function(rows, extract.max, stocks.max)
     f <- strsplit(trimws(rows), "[[:space:]]+")
     out <- sprintf("  new splits dated after extract_daily (%s):",
                    fmt.day(if (nzchar(extract.max)) extract.max else "?"))
-    out <- c(out, vapply(f, function(x) sprintf("    %s  %s  %s", x[1], x[2], x[3]), character(1)))
+    out <- c(out, vapply(f, function(x) sprintf("    %s  %s  %s", x[1], x[2], x[3]),
+                        character(1)))
     if (nzchar(stocks.max) && any(vapply(f, function(x) x[2] > stocks.max, logical(1)))) {
         out <- c(out,
-                 "    (no prices on those dates yet; they will matter once stocks moves forward)")
+                 paste("    (no prices on those dates yet;",
+                       "they will matter once stocks moves forward)"))
     }
     return(out)
 }
@@ -1549,7 +1621,8 @@ mail.body <- function(st, cfg, kind)
                    format(Sys.time(), "%H:%M %Z"), elapsed),
            sprintf("host: %s", Sys.info()[["nodename"]]),
            "",
-           if (st$verdict == "OK") "downstream jobs: ok" else "downstream jobs: needs attention",
+           if (st$verdict == "OK") "downstream jobs: ok"
+           else "downstream jobs: needs attention",
            st$extract.note,
            "")
     b <- c(b, mail.body.middle(st, cfg, kind, a))
@@ -1568,7 +1641,8 @@ mail.body <- function(st, cfg, kind)
         warn <- extract.summary.value(st, "warning_unsnapped")
         wt <- extract.summary.value(st, "warning_tickers")
         if (nzchar(warn) && warn != "0") {
-            b <- c(b, sprintf("  warning: %s recent rows with k matching no split (kept raw): %s",
+            b <- c(b, sprintf(
+                "  warning: %s recent rows with k matching no split (kept raw): %s",
                               warn, wt))
         }
     }
@@ -1600,7 +1674,8 @@ mail.body.middle <- function(st, cfg, kind, a)
 
     b <- character()
     if (kind == "failed") {
-        b <- c(b, sprintf("failure: %d error(s)", length(st$errors)), paste0("  - ", st$errors),
+        b <- c(b, sprintf("failure: %d error(s)", length(st$errors)),
+               paste0("  - ", st$errors),
                "")
         sp <- extract.summary.value(st, "split_problems")
         if (nzchar(sp) && sp != "0" && ! is.null(st$extract.summary)) {
@@ -1615,21 +1690,25 @@ mail.body.middle <- function(st, cfg, kind, a)
         }
         b <- c(b, "what to do",
                if (st$verdict == "OK")
-                   paste0("  extract_daily is still current, so downstream jobs can run.  ",
+                   paste0("  extract_daily is still current, so downstream jobs can run.",
+                          "  ",
                           "see the errors above.")
                else
                    paste0("  extract_daily is not current.  ",
                           "see the errors above before the next downstream run."),
                "")
     }
-    if (a$recur.count > 0 || a$vanish.count > 0 || a$new.auto.count >= cfg$avoid.surge.max) {
+
+    if (a$recur.count > 0 || a$vanish.count > 0 ||
+        a$new.auto.count >= cfg$avoid.surge.max) {
         b <- c(b, "unexpected")
         if (a$recur.count > 0) {
             b <- c(b, "  previously cleared sharadar.avoid entry/entries recurring:",
                    a$recur.lines)
         }
         if (a$vanish.count > 0) {
-            b <- c(b, "  avoided name(s) have no stocks row on the latest date:", a$vanish.lines)
+            b <- c(b, "  avoided name(s) have no stocks row on the latest date:",
+                   a$vanish.lines)
         }
         if (a$new.auto.count >= cfg$avoid.surge.max) {
             b <- c(b, sprintf("  %d new auto quarantines today (threshold %d): %s",
@@ -1637,30 +1716,35 @@ mail.body.middle <- function(st, cfg, kind, a)
                               a$new.auto.tickers))
         }
         b <- c(b, "", "what to do",
-               "  active sharadar.avoid names are quarantined downstream.  review whether",
-               "  Sharadar re-broke a previously cleared split, a name was delisted or dropped,",
+               paste0("  active sharadar.avoid names are quarantined downstream.  ",
+                      "review whether"),
+               paste("  Sharadar re-broke a previously cleared split,",
+                      "a name was delisted or dropped,"),
                "  or a burst of unadjusted splits needs a closer look.",
                "")
     }
     if (a$stale.count > 0) {
-        b <- c(b, sprintf("escalation: %d active sharadar.avoid entry/entries open >= %d days",
+        b <- c(b, sprintf(
+            "escalation: %d active sharadar.avoid entry/entries open >= %d days",
                           a$stale.count, cfg$avoid.max.days),
                a$stale.lines, "", "what to do",
                sprintf("  Sharadar has not re-sent clean adjusted history for %s.",
                        a$stale.tickers),
                "  they stay quarantined in sharadar.avoid until resolved.  check whether",
                "  Sharadar needs a support nudge, or if it is a benign rounding quirk,",
-               "  mark the row source='ignore', until_date=CURDATE(), resolved_at=NOW() in",
+               paste("  mark the row source='ignore', until_date=CURDATE(),",
+                      "resolved_at=NOW() in"),
                "  sharadar.avoid.",
                "")
     }
     if (a$active.count > 0 || a$cleared.count > 0) {
-        b <- c(b, "quarantined (context; active names can be excluded downstream)", a$active.lines,
+        b <- c(b, "quarantined (context; active names can be excluded downstream)",
+               a$active.lines,
                a$cleared.lines, "")
     }
     return(b)
 }
-
+
 mail.subject <- function(kind, verdict, extract.max, a, stale.new, cfg)
 {
     if (getOption("warn") > 0) {
@@ -1684,10 +1768,12 @@ mail.subject <- function(kind, verdict, extract.max, a, stale.new, cfg)
         return(sprintf("Sharadar daily failed \u2014 downstream %s", tolower(verdict)))
     }
     if (verdict != "OK") {
-        return(sprintf("Sharadar extract stale \u2014 extract through %s \u2014 downstream %s", em,
+        return(sprintf(
+            "Sharadar extract stale \u2014 extract through %s \u2014 downstream %s", em,
                        tolower(verdict)))
     }
-    if (a$recur.count > 0 || a$vanish.count > 0 || a$new.auto.count >= cfg$avoid.surge.max) {
+    if (a$recur.count > 0 || a$vanish.count > 0 ||
+        a$new.auto.count >= cfg$avoid.surge.max) {
         unexp <- character()
         if (a$recur.count > 0) unexp <- c(unexp, paste("recurrence", a$recur.tickers))
         if (a$vanish.count > 0) unexp <- c(unexp, paste("vanished", a$vanish.tickers))
@@ -1699,7 +1785,8 @@ mail.subject <- function(kind, verdict, extract.max, a, stale.new, cfg)
                        paste(unexp, collapse = "; "), em, tolower(verdict)))
     }
     if (nzchar(stale.new)) {
-        return(sprintf(paste0("Sharadar avoid escalation (%s >= %dd) \u2014 extract through %s ",
+        return(sprintf(paste0("Sharadar avoid escalation (%s >= %dd) \u2014 ",
+                              "extract through %s ",
                               "\u2014 downstream %s"),
                        stale.new, cfg$avoid.max.days, em, tolower(verdict)))
     }
@@ -1722,7 +1809,8 @@ send.status.mail <- function(st, cfg, kind)
     assess.extract(st, cfg)
     assess.avoid(st, cfg)
     find.newly.stale.avoids(st, cfg)
-    subject <- mail.subject(kind, st$verdict, st$extract.max, st$avoid, st$avoid.stale.new, cfg)
+    subject <- mail.subject(kind, st$verdict, st$extract.max, st$avoid,
+                            st$avoid.stale.new, cfg)
     body <- mail.body(st, cfg, kind)
     ## The subject has an em dash: hand it to mail through files, so the
     ## command line stays ASCII (cron may run R in the C locale, where
@@ -1744,8 +1832,9 @@ send.status.mail <- function(st, cfg, kind)
         logr_error("could not send mail to %s", cfg$mail.to)
         save.avoid.stale.state(st, cfg)
     }
+    return(invisible())
 }
-
+
 ### --- main -------------------------------------------------------------------
 
 ## The daily update with settings CFG (see daily.config).  Returns the exit
@@ -1802,7 +1891,8 @@ run.daily <- function(cfg)
         tryCatch(
             expr  = pull.tables(st, cfg),
             error = function(e) {
-                daily.fail(st, sprintf("unexpected R error: %s", conditionMessage(e)))
+                return(daily.fail(st, sprintf("unexpected R error: %s",
+                                              conditionMessage(e))))
             })
     }
 

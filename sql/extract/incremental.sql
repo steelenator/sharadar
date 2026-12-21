@@ -8,14 +8,16 @@ SELECT value INTO @actions_dt FROM extract_state WHERE name = 'actions_date';
 {{PREPARE}}
 
 -- Permatickers whose whole history is rebuilt.
-CREATE OR REPLACE TABLE extract_dirtyperm (permaticker BIGINT NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+CREATE OR REPLACE TABLE extract_dirtyperm (
+  permaticker BIGINT NOT NULL PRIMARY KEY) ENGINE=InnoDB;
 -- Any changed map piece dirties the old and the new owner.
 CREATE OR REPLACE TABLE extract_mapdiff ENGINE=InnoDB AS
 SELECT n.permaticker AS newperm, o.permaticker AS oldperm
 FROM extract_tickermap_new n
 LEFT JOIN extract_tickermap o ON o.ticker = n.ticker AND o.d0 = n.d0
 WHERE o.ticker IS NULL
-   OR NOT (o.permaticker <=> n.permaticker AND o.d1 <=> n.d1 AND o.curticker <=> n.curticker
+   OR NOT (o.permaticker <=> n.permaticker AND o.d1 <=> n.d1 AND
+           o.curticker <=> n.curticker
            AND o.isdelisted <=> n.isdelisted
            AND (n.isdelisted <> 'Y' OR o.lastpricedate <=> n.lastpricedate)
            AND o.exchange <=> n.exchange AND o.category <=> n.category
@@ -25,13 +27,16 @@ UNION ALL
 SELECT NULL, o.permaticker FROM extract_tickermap o
 LEFT JOIN extract_tickermap_new n ON n.ticker = o.ticker AND n.d0 = o.d0
 WHERE n.ticker IS NULL;
-INSERT IGNORE INTO extract_dirtyperm SELECT newperm FROM extract_mapdiff WHERE newperm IS NOT NULL;
-INSERT IGNORE INTO extract_dirtyperm SELECT oldperm FROM extract_mapdiff WHERE oldperm IS NOT NULL;
+INSERT IGNORE INTO extract_dirtyperm
+SELECT newperm FROM extract_mapdiff WHERE newperm IS NOT NULL;
+INSERT IGNORE INTO extract_dirtyperm
+SELECT oldperm FROM extract_mapdiff WHERE oldperm IS NOT NULL;
 DROP TABLE extract_mapdiff;
 INSERT IGNORE INTO extract_dirtyperm
 SELECT DISTINCT m.permaticker FROM actions a
 JOIN extract_tickermap_new m ON m.ticker = a.ticker
-WHERE a.date >= @actions_dt - INTERVAL {{LOOKBACK}} DAY AND a.action IN ({{REBUILD_ACTIONS}});
+WHERE a.date >= @actions_dt - INTERVAL {{LOOKBACK}} DAY
+  AND a.action IN ({{REBUILD_ACTIONS}});
 -- Always rebuild currently quarantined auto permatickers in full so any
 -- re-sent history (even > LOOKBACK days after the split) is picked up.
 INSERT IGNORE INTO extract_dirtyperm
@@ -40,7 +45,8 @@ WHERE until_date IS NULL AND permaticker IS NOT NULL AND source = 'auto';
 
 -- Single rows to rebuild.
 CREATE OR REPLACE TABLE extract_dirty (
-  permaticker BIGINT NOT NULL, date DATE NOT NULL, PRIMARY KEY (permaticker, date)) ENGINE=InnoDB;
+  permaticker BIGINT NOT NULL, date DATE NOT NULL,
+  PRIMARY KEY (permaticker, date)) ENGINE=InnoDB;
 INSERT IGNORE INTO extract_dirty
 SELECT m.permaticker, s.date FROM stocks s
 JOIN extract_tickermap_new m ON m.ticker = s.ticker AND s.date BETWEEN m.d0 AND m.d1

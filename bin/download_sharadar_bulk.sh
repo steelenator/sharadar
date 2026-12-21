@@ -18,7 +18,8 @@ DEST="${DEST:-${HOME}/bulk_data}"
 KEY_FILE="${KEY_FILE:-${HOME}/.sharadar}"
 BASE="https://api.sharadar.com/v1.0/data"
 
-here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)"  # follows symlinks
+# Follows symlinks.
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)"
 # shellcheck source-path=SCRIPTDIR source=sharadar_lib.sh
 . "$here/sharadar_lib.sh"
 if [[ $# -gt 0 ]]; then

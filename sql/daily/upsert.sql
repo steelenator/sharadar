@@ -14,7 +14,8 @@ SHOW WARNINGS LIMIT 20;
 DELIMITER //
 BEGIN NOT ATOMIC
   IF @warnings > 0 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{{TABLE}}: load produced warnings (see above); rolled back';
+    SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = '{{TABLE}}: load produced warnings (see above); rolled back';
   END IF;
 END//
 DELIMITER ;

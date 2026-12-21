@@ -4,7 +4,8 @@
 # schemas/upstream/*.sql by applying the local patches listed below.
 # It generates every table (they are small text files); the loader creates
 # only the selected ones (TABLES, default SHARADAR_DEFAULT_TABLES in
-# bin/sharadar_lib.sh).  The load scripts create tables from schemas/local only.  Never edit
+# bin/sharadar_lib.sh).  The load scripts create tables from schemas/local only.
+# Never edit
 # schemas/local by hand: change the patch list here and rerun.
 #
 # Patches:
@@ -30,7 +31,8 @@
 
 set -euo pipefail
 
-here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)"  # follows symlinks
+# Follows symlinks.
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)"
 SCHEMA_DIR="${SCHEMA_DIR:-$(cd "$here/.." && pwd -P)/schemas}"
 UPSTREAM="$SCHEMA_DIR/upstream"
 LOCAL="$SCHEMA_DIR/local"
@@ -42,7 +44,8 @@ CODE_COLUMNS="
 actions           action        64   # 36
 actions           ticker        32   # 10
 actions           contraticker  32   # 10
-actions           contraname    1024 # 621 on 2026-11-17 (free text, but in the primary key:
+actions           contraname    1024 # 621 on 2026-11-17 (free text, but in the primary
+                                     # key:
                                      # ascii keeps the key under 3072 bytes)
 daily             ticker        32   # 10
 descriptions      table         32   # 18
@@ -94,7 +97,7 @@ mkdir -p "$LOCAL"
 shopt -s nullglob
 files=("$UPSTREAM"/*.sql)
 [[ ${#files[@]} -gt 0 ]] || { log "ERROR: no schemas in $UPSTREAM"; exit 1; }
-
+#
 for src in "${files[@]}"; do
   table=$(basename "$src" .sql)
   out="$LOCAL/${table}.sql"
@@ -106,7 +109,6 @@ for src in "${files[@]}"; do
     echo "--"
     cat "$src"
   } > "$tmp"
-#
   # Patch 1: code columns.  The upstream line looks like
   #   `ticker` VARCHAR(255) NOT NULL,
   while read -r t col len _; do
@@ -114,7 +116,8 @@ for src in "${files[@]}"; do
     n=$(T_COL="$col" T_LEN="$len" perl -0777 -i -pe '
       my $c = quotemeta $ENV{T_COL};
       my $t = $ENV{T_LEN};
-      $n = s/^(\s*`$c`\s+)VARCHAR\(255\)/$1VARCHAR($t) CHARACTER SET ascii COLLATE ascii_bin/mg;
+      $n = s/^(\s*`$c`\s+)VARCHAR\(255\)/
+           "$1VARCHAR($t) CHARACTER SET ascii COLLATE ascii_bin"/mge;
       END { print STDERR "$n\n" }
     ' "$tmp" 2>&1 >/dev/null)
     if [[ "$n" != "1" ]]; then
@@ -132,6 +135,40 @@ for src in "${files[@]}"; do
   # Patch 2: CREATE INDEX IF NOT EXISTS, so a rerun after a rolled-back
   # load (which leaves the empty table behind) does not fail.
   perl -i -pe 's/^CREATE INDEX (?!IF NOT EXISTS )/CREATE INDEX IF NOT EXISTS /' "$tmp"
+#
+  # Printouts: keep generated files within 68 lines per printem.sh column.
+  # Break at the blank line before the indexes, and inside a long CREATE
+  # TABLE before a column definition.
+  perl -0777 -i -pe '
+    my @l = split /\n/, $_, -1;
+    pop @l if @l && $l[-1] eq "";
+    my @out = @l;
+    if (@l > 68) {
+      for my $i (1 .. $#l) {
+        if ($l[$i-1] eq "" && $l[$i] =~ /^CREATE INDEX/) {
+          $l[$i-1] = "-- \f";
+          last;
+        }
+      }
+      @out = ();
+      my $n = 0;
+      for my $x (@l) {
+        if ($n == 66 && $x =~ /^\s+`/) {
+          push @out, "-- \f";
+          $n = 0;
+        }
+        push @out, $x;
+        $n = ($x =~ /\f/) ? 0 : $n + 1;
+      }
+    }
+    for my $i (0 .. $#out) {
+      if (length($out[$i]) > 90 &&
+          $out[$i] =~ /^(CREATE (?:UNIQUE )?INDEX .*?) (ON .*)$/) {
+        $out[$i] = "$1\n    $2";
+      }
+    }
+    $_ = join("\n", @out) . "\n";
+  ' "$tmp"
 
   while read -r t idx; do
     [[ -z "$t" || "$t" != "$table" ]] && continue

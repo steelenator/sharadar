@@ -20,7 +20,8 @@ SET @bad = @bad + @overlaps;
 -- Up to SPLIT_QUARANTINE_MAX failures are quarantined in avoid instead of
 -- failing the run.
 CREATE OR REPLACE TEMPORARY TABLE check_splits AS
-SELECT sd.permaticker, MAX(e.curticker) AS ticker, sd.date AS splitdate, sd.value AS ratio,
+SELECT sd.permaticker, MAX(e.curticker) AS ticker, sd.date AS splitdate,
+       sd.value AS ratio,
        COUNT(*) AS rows_before,
        SUM(e.ksnapped = 0) AS badrows,
        SUM(e.ksnapped = 0 AND e.date >= sd.date - INTERVAL 30 DAY) AS badrecent,
@@ -69,7 +70,8 @@ SELECT COUNT(*) INTO @extractrows FROM `{{TABLE}}` WHERE date = @maxdate;
 SELECT CONCAT('check coverage on ', @maxdate, ': ', @stockrows, ' stocks rows, ',
               @extractrows, ' extract rows, ', @unmapped, ' without a tickers row');
 SET @expected = IFNULL(@stockrows, 0) - IFNULL(@unmapped, 0);
-SET @shortfall = IF(IFNULL(@extractrows, 0) < @expected, @expected - IFNULL(@extractrows, 0), 0);
+SET @shortfall = IF(IFNULL(@extractrows, 0) < @expected,
+                    @expected - IFNULL(@extractrows, 0), 0);
 SELECT CONCAT('  shortfall: ', @shortfall, ' mapped stocks missing from extract')
   FROM DUAL WHERE @shortfall > 0;
 SET @bad = @bad + IF(@unmapped > @stockrows * {{UNMAPPED_MAX_PCT}} / 100, 1, 0);

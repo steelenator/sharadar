@@ -32,12 +32,14 @@
 
 ## The numeric settings: cfg field, option, environment variable, default.
 extract.knobs <- data.frame(
-    field   = c("k.tol", "check.days", "lookback", "unmapped.max.pct", "split.unsnapped.max.pct",
+    field   = c("k.tol", "check.days", "lookback", "unmapped.max.pct",
+                "split.unsnapped.max.pct",
                 "split.quarantine.max", "chunk.tickers"),
     option  = c("--k-tol", "--check-days", "--lookback", "--unmapped-max-pct",
                 "--split-unsnapped-max-pct",
                 "--split-quarantine-max", "--chunk-tickers"),
-    var     = c("K_TOL", "CHECK_DAYS", "LOOKBACK", "UNMAPPED_MAX_PCT", "SPLIT_UNSNAPPED_MAX_PCT",
+    var     = c("K_TOL", "CHECK_DAYS", "LOOKBACK", "UNMAPPED_MAX_PCT",
+                "SPLIT_UNSNAPPED_MAX_PCT",
                 "SPLIT_QUARANTINE_MAX", "CHUNK_TICKERS"),
     default = c("0.02", "30", "10", "1", "5", "20", "1000"),
     stringsAsFactors = FALSE)
@@ -45,7 +47,9 @@ extract.knobs <- data.frame(
 ## The settings for MODE, from OPT (docopt's list; see
 ## bin/update-sharadar-extract), or from the environment for options not
 ## given.  Numbers stay strings (they go into SQL); see extract.bad.knob.
-extract.config <- function(opt = list(), mode = "incremental")
+extract.config <- function(
+    opt  = list(),
+    mode = "incremental")
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -58,9 +62,12 @@ extract.config <- function(opt = list(), mode = "incremental")
     cfg <- list(
         mode               = mode,
         db                 = option.value(opt, "--db", "MYSQL_DB", "sharadar"),
-        split.check.ignore = option.value(opt, "--split-check-ignore", "SPLIT_CHECK_IGNORE", ""),
+        split.check.ignore = option.value(opt = opt, key = "--split-check-ignore",
+                                          var = "SPLIT_CHECK_IGNORE",
+                                          default = ""),
         summary.file       = option.value(opt, "--summary", "EXTRACT_SUMMARY", ""),
-        schema             = file.path(sharadar.root, "schemas", "derived", "extract_daily.sql"),
+        schema             = file.path(sharadar.root, "schemas", "derived",
+                                       "extract_daily.sql"),
         avoid.schema       = file.path(sharadar.root, "schemas", "derived", "avoid.sql"))
 
     for (i in seq_len(nrow(extract.knobs))) {
@@ -91,7 +98,7 @@ extract.bad.knob <- function(cfg)
     }
     return(NULL)
 }
-
+
 ### --- SQL pieces ------------------------------------------------------------
 
 ## SPLIT_CHECK_IGNORE as a quoted SQL list ('A:2026-01-02','B:...'), or "".
@@ -105,7 +112,10 @@ ignore.list.sql <- function(ignore)
 
     words <- strsplit(trimws(ignore), "[[:space:],]+")[[1]]
     words <- words[nzchar(words)]
-    if (length(words) == 0) "" else paste0("'", words, "'", collapse = ",")
+    if (length(words) == 0) {
+        return("")
+    }
+    return(paste0("'", words, "'", collapse = ","))
 }
 
 ## k: the split ratios when they agree with closeunadj/close, else the raw ratio.
@@ -119,11 +129,14 @@ k.sql <- function(k.tol)
 
     ksplit <- "COALESCE(sp.k, 1)"
     kraw <- "(s.closeunadj / NULLIF(s.close, 0))"
-    snapped <- sprintf("(%s IS NULL OR ABS(%s / %s - 1) <= %s)", kraw, kraw, ksplit, k.tol)
+    snapped <- sprintf("(%s IS NULL OR ABS(%s / %s - 1) <= %s)", kraw, kraw, ksplit,
+                       k.tol)
     return(list(K = sprintf("IF(%s, %s, %s)", snapped, ksplit, kraw), SNAPPED = snapped))
 }
 
-select.rows.sql <- function(cfg, from, where, extra = "")
+select.rows.sql <- function(
+    cfg, from, where,
+    extra = "")
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -159,11 +172,13 @@ on.dup.sql <- function(table)
     t <- sprintf("`%s`", table)
     win <- sprintf(paste0("(VALUES(`lastupdated`) > %s.`lastupdated` OR ",
                           "(VALUES(`lastupdated`) <=> ",
-                          "%s.`lastupdated` AND VALUES(`ticker`) = VALUES(`curticker`)))"),
+                          "%s.`lastupdated` AND VALUES(`ticker`) = ",
+                          "VALUES(`curticker`)))"),
                    t, t)
     sets <- sprintf("%s.`%s` = IF(%s, VALUES(`%s`), %s.`%s`)",
                     t, params$on.dup.cols, win, params$on.dup.cols, t, params$on.dup.cols)
-    sets <- c(sets, sprintf("%s.`lastupdated` = IF(%s, VALUES(`lastupdated`), %s.`lastupdated`)",
+    sets <- c(sets, sprintf(paste0("%s.`lastupdated` = IF(%s, VALUES(`lastupdated`), ",
+                                   "%s.`lastupdated`)"),
                             t, win, t))
     return(paste0("ON DUPLICATE KEY UPDATE ", paste(sets, collapse = ", ")))
 }
@@ -230,11 +245,13 @@ extract.summary.lines <- function(out, status)
                                 "([0-9]+) extract rows, ([0-9]+) without"),
                          line)) {
             m <- regmatches(line,
-                            regexec(paste0("check coverage on ([0-9-]+): ([0-9]+) stocks rows, ",
+                            regexec(paste0("check coverage on ([0-9-]+): ([0-9]+) ",
+                                           "stocks rows, ",
                                            "([0-9]+) extract rows, ([0-9]+) without"),
                                     line))[[1]]
             res <- c(res, paste0("maxdate=", m[2]), paste0("coverage_stocks=", m[3]),
-                     paste0("coverage_extract=", m[4]), paste0("coverage_unmapped=", m[5]))
+                     paste0("coverage_extract=", m[4]),
+                     paste0("coverage_unmapped=", m[5]))
         } else if (grepl("shortfall: ([0-9]+) mapped", line)) {
             m <- regmatches(line, regexec("shortfall: ([0-9]+) mapped", line))[[1]]
             res <- c(res, paste0("coverage_shortfall=", m[2]))
@@ -243,10 +260,13 @@ extract.summary.lines <- function(out, status)
             res <- c(res, paste0("split=", paste(m[2:9], collapse = "|")))
         } else if (grepl("warning: ([0-9]+) rows.*\\(kept raw\\): (.*)", line)) {
             m <- regmatches(line,
-                            regexec("warning: ([0-9]+) rows.*\\(kept raw\\): (.*)", line))[[1]]
-            res <- c(res, paste0("warning_unsnapped=", m[2]), paste0("warning_tickers=", m[3]))
+                            regexec("warning: ([0-9]+) rows.*\\(kept raw\\): (.*)",
+                                    line))[[1]]
+            res <- c(res, paste0("warning_unsnapped=", m[2]),
+                     paste0("warning_tickers=", m[3]))
         } else if (grepl("rebuilding", line, fixed = TRUE)) {
-            res <- c(res, paste0("rebuild=", sub("^.*?rebuilding ", "", line, perl = TRUE)))
+            res <- c(res, paste0("rebuild=", sub("^.*?rebuilding ", "", line,
+                                                perl = TRUE)))
         }
     }
     return(res)
@@ -330,6 +350,7 @@ run.schema <- function(cfg, path)
         writeLines(res$out)
         stop(sprintf("%s failed", basename(path)), call. = FALSE)
     }
+    return(invisible())
 }
 
 ## Run SQL in its own session; stop (like set -e) on error.
@@ -350,12 +371,14 @@ run.sql <- function(cfg, sql)
     }
     return(res$out)
 }
-
+
 ## The extract with settings CFG (see extract.config).  Returns the exit
 ## status: 0 on success, 1 on failure, 2 on bad usage (mode or setting).
 ## ENV, if given, receives $summary, the check summary lines, for the
 ## daily mail.  cfg$summary.file, if not "", gets them too.
-run.extract <- function(cfg, env = new.env())
+run.extract <- function(
+    cfg,
+    env = new.env())
 {
     if (getOption("warn") > 0) {
         stopifnot(
@@ -385,7 +408,7 @@ run.extract <- function(cfg, env = new.env())
         })
     return(status)
 }
-
+
 extract.run.mode <- function(cfg, env)
 {
     if (getOption("warn") > 0) {
@@ -411,7 +434,7 @@ extract.run.mode <- function(cfg, env)
             FAIL_IF_BAD = fail.if.bad)), params$sql.mode)
         return(extract.finish(cfg, res, if (res$ok) 0L else 1L, env))
     }
-
+
     if (cfg$mode == "full") {
         rc <- extract.full(cfg, env, fail.if.bad, state)
         if (rc != 0) {
@@ -419,7 +442,8 @@ extract.run.mode <- function(cfg, env)
         }
     } else {
         have <- run.sql(cfg,
-                        "SELECT COUNT(*) FROM extract_state WHERE name = 'stocks_lastupdated';")
+                        paste("SELECT COUNT(*) FROM extract_state",
+                              "WHERE name = 'stocks_lastupdated';"))
         if (! identical(have, "1")) {
             logr_error(paste0("no previous extract run recorded; ",
                               "run 'update-sharadar-extract full' first"))
@@ -435,7 +459,8 @@ extract.run.mode <- function(cfg, env)
 JOIN extract_tickermap_new m ON m.permaticker = p.permaticker
 JOIN stocks s ON s.ticker = m.ticker AND s.date BETWEEN m.d0 AND m.d1", ""),
             SELECT_DIRTY = select.rows.sql(cfg, "FROM extract_dirty k
-JOIN extract_tickermap_new m ON m.permaticker = k.permaticker AND k.date BETWEEN m.d0 AND m.d1
+JOIN extract_tickermap_new m
+  ON m.permaticker = k.permaticker AND k.date BETWEEN m.d0 AND m.d1
 JOIN stocks s ON s.ticker = m.ticker AND s.date = k.date", ""),
             ON_DUP = on.dup.sql("extract_daily"),
             CHECKS = checks.sql(cfg, "extract_daily"),
@@ -445,7 +470,8 @@ JOIN stocks s ON s.ticker = m.ticker AND s.date = k.date", ""),
         res <- sql.session(cfg$db, sql, params$sql.mode)
         if (! res$ok) {
             extract.finish(cfg, res, 1L, env)
-            logr_error("incremental update failed and was rolled back; extract_daily unchanged")
+            logr_error("incremental update failed and was rolled back; %s",
+                       "extract_daily unchanged")
             return(1L)
         }
         extract.finish(cfg, res, 0L, env)
@@ -471,21 +497,26 @@ full.ddl <- function(schema.text)
     if (length(m) == 0) {
         return(NULL)
     }
-    ddl <- sub("CREATE TABLE IF NOT EXISTS `extract_daily`", "CREATE TABLE `extract_daily_new`",
+    ddl <- sub("CREATE TABLE IF NOT EXISTS `extract_daily`",
+               "CREATE TABLE `extract_daily_new`",
                m, fixed = TRUE)
     lines <- strsplit(ddl, "\n", fixed = TRUE)[[1]]
     key.re <- "^[[:space:]]*(KEY .*\\)),?[[:space:]]*$"
-    addkeys <- paste(sub(key.re, "ADD \\1", grep(key.re, lines, value = TRUE)), collapse = ",")
-    ddl <- paste(grep("^[[:space:]]*KEY ", lines, value = TRUE, invert = TRUE), collapse = "\n")
+    addkeys <- paste(sub(key.re, "ADD \\1", grep(key.re, lines, value = TRUE)),
+                     collapse = ",")
+    ddl <- paste(grep("^[[:space:]]*KEY ", lines, value = TRUE, invert = TRUE),
+                 collapse = "\n")
     ddl <- sub(",(\\s*\n\\))", "\\1", ddl, perl = TRUE)
-    stage <- sub("CREATE TABLE `extract_daily_new`", "CREATE TABLE `extract_daily_stage`", ddl,
+    stage <- sub("CREATE TABLE `extract_daily_new`",
+                 "CREATE TABLE `extract_daily_stage`", ddl,
                  fixed = TRUE)
     stage <- sub("PRIMARY KEY (`date`, `permaticker`)",
-                 "`yr` SMALLINT NOT NULL,\n  PRIMARY KEY (`yr`, `ticker`, `date`, `permaticker`)",
+                 paste0("`yr` SMALLINT NOT NULL,\n  PRIMARY KEY (`yr`, `ticker`, ",
+                        "`date`, `permaticker`)"),
                  stage, fixed = TRUE)
     return(list(ddl = ddl, stage = stage, addkeys = addkeys))
 }
-
+
 extract.full <- function(cfg, env, fail.if.bad, state)
 {
     if (getOption("warn") > 0) {
@@ -526,7 +557,6 @@ extract.full <- function(cfg, env, fail.if.bad, state)
       FROM (SELECT DISTINCT ticker FROM extract_tickermap_new) t) x
     WHERE MOD(rn - 1, %s) = 0 ORDER BY ticker;", cfg$chunk.tickers))
     n <- length(bounds)
-
     for (i in seq_len(n)) {
         lo <- bounds[i]
         cond <- if (i < n) {
@@ -541,8 +571,10 @@ extract.full <- function(cfg, env, fail.if.bad, state)
                             select.rows.sql(cfg, from,
                                             paste("WHERE", cond), ", YEAR(s.date)"), ";"))
     }
+
     ## Pass 2: one year at a time, in primary key order.
-    yy <- strsplit(run.sql(cfg, "SELECT MIN(yr), MAX(yr) FROM extract_daily_stage;")[1], "\t",
+    yy <- strsplit(run.sql(cfg, "SELECT MIN(yr), MAX(yr) FROM extract_daily_stage;")[1],
+                   "\t",
                    fixed = TRUE)[[1]]
     if (yy[1] != "NULL") {
         for (y in seq(as.integer(yy[1]), as.integer(yy[2]))) {

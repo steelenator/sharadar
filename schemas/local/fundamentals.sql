@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS `fundamentals` (
   `investments` BIGINT,
   `investmentsc` BIGINT,
   `investmentsnc` BIGINT,
+-- 
   `liabilities` BIGINT,
   `liabilitiesc` BIGINT,
   `liabilitiesnc` BIGINT,
@@ -120,15 +121,18 @@ CREATE TABLE IF NOT EXISTS `fundamentals` (
   `workingcapital` BIGINT,
   PRIMARY KEY (`ticker`, `dimension`, `date`, `reportperiod`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE INDEX IF NOT EXISTS `fundamentals_calendardate_idx` ON `fundamentals` (`calendardate`);
+-- 
+CREATE INDEX IF NOT EXISTS `fundamentals_calendardate_idx`
+    ON `fundamentals` (`calendardate`);
 
 CREATE INDEX IF NOT EXISTS `fundamentals_date_idx` ON `fundamentals` (`date`);
 
 CREATE INDEX IF NOT EXISTS `fundamentals_dimension_idx` ON `fundamentals` (`dimension`);
 
-CREATE INDEX IF NOT EXISTS `fundamentals_dimension_date_idx` ON `fundamentals` (`dimension`, `date`);
+CREATE INDEX IF NOT EXISTS `fundamentals_dimension_date_idx`
+    ON `fundamentals` (`dimension`, `date`);
 
-CREATE INDEX IF NOT EXISTS `fundamentals_lastupdated_idx` ON `fundamentals` (`lastupdated`);
+CREATE INDEX IF NOT EXISTS `fundamentals_lastupdated_idx`
+    ON `fundamentals` (`lastupdated`);
 
 CREATE INDEX IF NOT EXISTS `fundamentals_ticker_idx` ON `fundamentals` (`ticker`);

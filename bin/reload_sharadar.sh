@@ -33,7 +33,8 @@
 
 set -euo pipefail
 
-here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)"  # follows symlinks
+# Follows symlinks.
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)"
 repo="$(cd "$here/.." && pwd -P)"
 # shellcheck source-path=SCRIPTDIR source=sharadar_lib.sh
 . "$here/sharadar_lib.sh"
@@ -45,7 +46,7 @@ SKIP_DOWNLOAD="${SKIP_DOWNLOAD:-0}"
 SHARADAR_CRON_USER="${SHARADAR_CRON_USER:-sharadar}"
 DOWNSTREAM_CRON_USER="${DOWNSTREAM_CRON_USER:-}"
 LOG_DIR="${LOG_DIR:-${HOME}/log}"
-
+#
 SPOT_TICKERS="'ARAY','NVDA','KALA','CELH'"
 print_commands() {
   local ds_pause="" ds_resume="" owner_note=""
@@ -54,8 +55,10 @@ print_commands() {
     owner_note="(lines marked \"as root\" change another account's crontab, so run
 those from a root shell).  "
     ds_pause="#   as root: pause cron for jobs that read the sharadar tables.
-crontab -u ${DOWNSTREAM_CRON_USER} -l > /root/crontab.${DOWNSTREAM_CRON_USER}.before-reload
-sed 's/^\([^#[:space:]]\)/#RELOAD# \1/' /root/crontab.${DOWNSTREAM_CRON_USER}.before-reload |
+crontab -u ${DOWNSTREAM_CRON_USER} -l \\
+  > /root/crontab.${DOWNSTREAM_CRON_USER}.before-reload
+sed 's/^\([^#[:space:]]\)/#RELOAD# \1/' \\
+  /root/crontab.${DOWNSTREAM_CRON_USER}.before-reload |
   crontab -u ${DOWNSTREAM_CRON_USER} -
 crontab -u ${DOWNSTREAM_CRON_USER} -l             # those lines now start with #RELOAD#
 "
@@ -86,14 +89,15 @@ ${ds_pause}
 #    names sharadar as the default database, a plain mysql call cannot
 #    connect once it is gone (ERROR 1049).
 mysql -D information_schema -e "DROP DATABASE sharadar; CREATE DATABASE sharadar
-                                 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+    DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
 # 3. Load the default tables (about 1 hour plus fundamentals; nohup keeps it
 #    running if the ssh session drops), then build the extract.
 mkdir -p ${LOG_DIR}
 nohup env ${TABLES:+TABLES=\"$TABLES\" }BULK_DIR=${BULK_DIR} MYSQL_DB=sharadar \
   ${here}/load_sharadar_bulk.sh >> ${LOG_DIR}/reload.log 2>&1 &
-tail -f ${LOG_DIR}/reload.log       # wait for "Done." (Ctrl-C stops only tail); errors: stop
+#    Wait for "Done." (Ctrl-C stops only tail); errors: stop.
+tail -f ${LOG_DIR}/reload.log
 #    The extract build takes roughly 30-60 minutes (estimate, 2026-11-17).
 MYSQL_DB=sharadar ${here}/update-sharadar-extract full 2>&1 | tee -a ${LOG_DIR}/reload.log
 
@@ -126,13 +130,17 @@ SELECT table_name, table_rows AS approx_rows,
        ROUND((data_length + index_length) / POW(1024, 3), 2) AS gb
 FROM information_schema.tables WHERE table_schema = DATABASE()
 ORDER BY data_length + index_length DESC;
-SELECT 'tickers labels (expect only stocks, fundamentals, funds, insiders, holdings)' AS '';
-SELECT \`table\`, COUNT(*) AS n, MAX(lastupdated) AS max_lastupdated FROM tickers GROUP BY 1;
+SELECT 'tickers labels (expect only stocks, fundamentals, funds,'
+       ' insiders, holdings)' AS '';
+SELECT \`table\`, COUNT(*) AS n, MAX(lastupdated) AS max_lastupdated
+FROM tickers GROUP BY 1;
 SELECT 'latest data' AS '';
-SELECT 'stocks' AS t, MAX(date) AS max_date, MAX(lastupdated) AS max_lastupdated FROM stocks
+SELECT 'stocks' AS t, MAX(date) AS max_date, MAX(lastupdated) AS max_lastupdated
+FROM stocks
 UNION ALL SELECT 'daily', MAX(date), MAX(lastupdated) FROM daily
 UNION ALL SELECT 'actions', MAX(date), NULL FROM actions;
-SELECT 'stocks indexes (expect PRIMARY, stocks_date_idx, stocks_lastupdated_idx only)' AS '';
+SELECT 'stocks indexes (expect PRIMARY, stocks_date_idx,'
+       ' stocks_lastupdated_idx only)' AS '';
 SELECT DISTINCT index_name FROM information_schema.statistics
 WHERE table_schema = DATABASE() AND table_name = 'stocks';
 SELECT 'mixed-case tickers in tickers (expect 0 today; ascii_bin keeps them apart)' AS '';
@@ -206,7 +214,8 @@ prepare() {
     log "ERROR: TRIAL_DB must not be sharadar"
     exit 1
   fi
-  if [[ -n "$(mysql -D information_schema -N -B -e "SHOW DATABASES LIKE '$TRIAL_DB'")" ]]; then
+  if [[ -n "$(mysql -D information_schema -N -B \
+      -e "SHOW DATABASES LIKE '$TRIAL_DB'")" ]]; then
     log "ERROR: $TRIAL_DB already exists; drop it or set TRIAL_DB"
     exit 1
   fi

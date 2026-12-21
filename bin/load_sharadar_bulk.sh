@@ -29,7 +29,8 @@
 
 set -euo pipefail
 
-here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)"  # follows symlinks
+# Follows symlinks.
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)"
 # shellcheck source-path=SCRIPTDIR source=sharadar_lib.sh
 . "$here/sharadar_lib.sh"
 
@@ -44,7 +45,10 @@ if [[ $# -gt 0 ]]; then
 fi
 selected=" $(selected_tables | tr '\n' ' ')" || exit 1
 for t in $selected; do
-  [[ -f "$BULK_DIR/${t}_full.zip" ]] || { log "ERROR: $BULK_DIR/${t}_full.zip not found"; exit 1; }
+  if [[ ! -f "$BULK_DIR/${t}_full.zip" ]]; then
+    log "ERROR: $BULK_DIR/${t}_full.zip not found"
+    exit 1
+  fi
 done
 
 if [[ ! -d "$BULK_DIR" ]]; then
@@ -57,13 +61,12 @@ if [[ ! -d "$SCHEMA_DIR" ]]; then
 fi
 
 mysql -D information_schema -e "CREATE DATABASE IF NOT EXISTS \`$MYSQL_DB\`
-                                 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+    DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
 tmpdir=$(mktemp -d "${UNZIP_DIR%/}/load_sharadar_bulk.XXXXXX")
 trap 'rm -rf "$tmpdir"' EXIT
-
-log "Loading bulk data from $BULK_DIR into $MYSQL_DB:$selected"
 #
+log "Loading bulk data from $BULK_DIR into $MYSQL_DB:$selected"
 # Process zips smallest first
 mapfile -t zips < <(find "$BULK_DIR" -maxdepth 1 -name '*_full.zip' -printf '%s\t%p\n' |
                     sort -n | cut -f2-)
@@ -154,7 +157,8 @@ EOF
 
   rows=$(printf '%s\n' "$out" | tail -1)
   if [[ "$rows" != "$csvrows" ]]; then
-    log "    WARNING: loaded $rows rows but the CSV has $csvrows data lines (quoted newlines?)"
+    log "    WARNING: loaded $rows rows but the CSV has $csvrows data lines" \
+        "(quoted newlines?)"
   fi
 
   if [[ "$table" == tickers ]]; then

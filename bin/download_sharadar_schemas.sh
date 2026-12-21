@@ -17,7 +17,8 @@
 
 set -uo pipefail
 
-here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)"  # follows symlinks
+# Follows symlinks.
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)"
 BASE_URL="https://api.sharadar.com/v1.0/schema"
 SCHEMA_DIR="${SCHEMA_DIR:-$(cd "$here/.." && pwd -P)/schemas/upstream}"
 

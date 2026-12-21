@@ -6,7 +6,8 @@ SET @new_stocks_lu = '{{WM_STOCKS}}', @new_daily_lu = '{{WM_DAILY}}',
 {{CHECKS}}
 {{FAIL_IF_BAD}}
 {{SYNC_AVOID}}
-SELECT CONCAT('rows: ', (SELECT COUNT(*) FROM extract_daily_new), ' in extract_daily_new, ',
+SELECT CONCAT('rows: ', (SELECT COUNT(*) FROM extract_daily_new),
+              ' in extract_daily_new, ',
               (SELECT COUNT(*) FROM stocks), ' in stocks');
 DELIMITER //
 BEGIN NOT ATOMIC

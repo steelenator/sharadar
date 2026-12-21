@@ -32,7 +32,8 @@ SHARADAR_TABLE_NAMES="stocks fundamentals insiders holdings funds"
 # Every Sharadar table this repo knows (schemas/upstream has them all).
 SHARADAR_ALL_TABLES="descriptions tickers fundamentals daily actions events sp500 stocks"
 SHARADAR_ALL_TABLES="$SHARADAR_ALL_TABLES funds metrics"
-SHARADAR_ALL_TABLES="$SHARADAR_ALL_TABLES insiders holdings holdings_ticker holdings_investor"
+SHARADAR_ALL_TABLES="$SHARADAR_ALL_TABLES insiders holdings holdings_ticker"
+SHARADAR_ALL_TABLES="$SHARADAR_ALL_TABLES holdings_investor"
 
 # The tables that are downloaded, created, loaded and updated by default:
 # the ones the extract and downstream jobs read (descriptions is tiny and documents
@@ -94,23 +95,27 @@ load_columns_clause() {
   local table="$1"
   mysql -N -B "$MYSQL_DB" -e "
     SELECT CONCAT(
-      '(', GROUP_CONCAT(CONCAT('@', COLUMN_NAME) ORDER BY ORDINAL_POSITION SEPARATOR ', '), ')',
+      '(', GROUP_CONCAT(CONCAT('@', COLUMN_NAME)
+                        ORDER BY ORDINAL_POSITION SEPARATOR ', '), ')',
       ' SET ',
       GROUP_CONCAT(
         CONCAT('\`', COLUMN_NAME, '\` = ',
           CASE
-            WHEN TABLE_NAME = 'tickers' AND COLUMN_NAME = 'table' THEN '@@TABLE_CODE_SQL@@'
-            WHEN DATA_TYPE IN ('char', 'varchar', 'text', 'mediumtext', 'longtext', 'tinytext')
+            WHEN TABLE_NAME = 'tickers' AND COLUMN_NAME = 'table'
+              THEN '@@TABLE_CODE_SQL@@'
+            WHEN DATA_TYPE IN ('char', 'varchar', 'text', 'mediumtext', 'longtext',
+                               'tinytext')
               THEN CONCAT('@', COLUMN_NAME)
             ELSE CONCAT('NULLIF(@', COLUMN_NAME, ', '''')')
           END)
         ORDER BY ORDINAL_POSITION SEPARATOR ', '))
     FROM INFORMATION_SCHEMA.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table';" \
-  | { code_sql=$(printf '%s' "$SHARADAR_TABLE_CODE_SQL" | tr '\n' ' ' | sed 's/[&/\]/\\&/g')
+  | { code_sql=$(printf '%s' "$SHARADAR_TABLE_CODE_SQL" | tr '\n' ' ' |
+      sed 's/[&/\]/\\&/g')
     sed "s/@@TABLE_CODE_SQL@@/$code_sql/"; }
 }
-
+#
 # SQL that aborts the session (and so rolls back an open transaction)
 # when the previous statements left warnings.  Expects @warnings set.
 abort_on_warnings_sql() {

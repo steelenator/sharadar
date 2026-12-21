@@ -28,14 +28,16 @@ params <- local({
         ## Tables the daily update knows, and the ones it updates when
         ## --tables is not given.
         all.tables = c(
-            "descriptions", "tickers", "fundamentals", "daily", "actions", "events", "sp500",
+            "descriptions", "tickers", "fundamentals", "daily", "actions", "events",
+            "sp500",
             "stocks", "funds", "metrics", "insiders", "holdings", "holdings_ticker",
             "holdings_investor"),
         default.tables = c("tickers", "actions", "daily", "stocks", "descriptions",
                            "fundamentals"),
 
         ## Tables pulled by lastupdated, and tables pulled by date.
-        tables.with.lastupdated    = c("tickers", "fundamentals", "daily", "stocks", "funds",
+        tables.with.lastupdated    = c("tickers", "fundamentals", "daily", "stocks",
+                                       "funds",
                                        "metrics"),
         tables.without.lastupdated = c(
             "actions", "events", "sp500", "insiders", "holdings", "holdings_ticker",
@@ -54,32 +56,39 @@ params <- local({
         delist.actions = delist.actions,
 
         ## Actions after which a permaticker's whole history is rebuilt.
-        rebuild.actions = paste0("'split','adrratiosplit','tickerchangefrom','tickerchangeto',",
+        rebuild.actions = paste0("'split','adrratiosplit','tickerchangefrom',",
+                                 "'tickerchangeto',",
                                  delist.actions),
-
+
         ## Columns of extract_daily, in INSERT order.
-        extract.cols = paste0('`date`, `permaticker`, `ticker`, `curticker`, `open`, `high`, ',
+        extract.cols = paste0('`date`, `permaticker`, `ticker`, `curticker`, `open`, ',
+                              '`high`, ',
                               '`low`, `close`, `volume`, `closeadj`,
-  `openunadj`, `closeunadj`, `k`, `ksnapped`, `splitratio`, `divadj`, `div`, `dollarvolume`,
+  `openunadj`, `closeunadj`, `k`, `ksnapped`, `splitratio`, `divadj`, `div`,
+  `dollarvolume`,
   `marketcap`, `ev`, `evebit`, `evebitda`, `pb`, `pe`, `ps`,
-  `exchange`, `category`, `currency`, `sector`, `industry`, `scalemarketcap`, `isdelisted`,
+  `exchange`, `category`, `currency`, `sector`, `industry`, `scalemarketcap`,
+  `isdelisted`,
   `islastday`, `delistaction`, `lastupdated`'),
         ## Columns an extract_daily collision may overwrite (lastupdated is
         ## handled on its own; see on.dup.sql).
-
         on.dup.cols = c(
             "ticker", "curticker", "open", "high", "low", "close", "volume", "closeadj",
             "openunadj",
             "closeunadj", "k", "ksnapped", "splitratio", "divadj", "div", "dollarvolume",
             "marketcap",
-            "ev", "evebit", "evebitda", "pb", "pe", "ps", "exchange", "category", "currency",
+            "ev", "evebit", "evebitda", "pb", "pe", "ps", "exchange", "category",
+            "currency",
             "sector",
             "industry", "scalemarketcap", "isdelisted", "islastday", "delistaction"),
 
         ## A split problem line in the extract check output.
-        split.line.re = paste0("^[[:space:]]*([^[:space:]]+)[[:space:]]+split[[:space:]]+",
-                               "([^[:space:]]+)[[:space:]]+on[[:space:]]+([0-9-]+): ([0-9]+) of ",
-                               "([0-9]+) earlier rows unadjusted \\(([0-9]+) in the last ",
+        split.line.re = paste0("^[[:space:]]*([^[:space:]]+)[[:space:]]+split",
+                               "[[:space:]]+",
+                               "([^[:space:]]+)[[:space:]]+on[[:space:]]+([0-9-]+): ",
+                               "([0-9]+) of ",
+                               "([0-9]+) earlier rows unadjusted \\(([0-9]+) in the ",
+                               "last ",
                                "[0-9]+ days\\) ([0-9-]+)\\.\\.([0-9-]+)")
     )
 })

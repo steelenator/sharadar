@@ -49,10 +49,11 @@ WHERE NOT EXISTS (
     AND a.until_date IS NULL
 )
 ORDER BY cs.ticker, cs.splitdate;
-
+-- 
 INSERT INTO avoid (permaticker, ticker, reason, event_date, from_date, until_date, source,
                    added_at, last_seen_at, note)
-SELECT cs.permaticker, cs.ticker, 'unadjusted_split', cs.splitdate, CURDATE(), NULL, 'auto',
+SELECT cs.permaticker, cs.ticker, 'unadjusted_split', cs.splitdate, CURDATE(), NULL,
+       'auto',
        NOW(), NOW(),
        LEFT(CONCAT('split ', cs.ratio, ' on ', cs.splitdate, ': ', cs.badrows,
                    ' of ', cs.rows_before,

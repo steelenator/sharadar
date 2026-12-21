@@ -38,4 +38,5 @@ CREATE INDEX IF NOT EXISTS `insiders_ownername_idx` ON `insiders` (`ownername`);
 
 CREATE INDEX IF NOT EXISTS `insiders_securityadcode_idx` ON `insiders` (`securityadcode`);
 
-CREATE INDEX IF NOT EXISTS `insiders_transactionvalue_idx` ON `insiders` (`transactionvalue`);
+CREATE INDEX IF NOT EXISTS `insiders_transactionvalue_idx`
+    ON `insiders` (`transactionvalue`);

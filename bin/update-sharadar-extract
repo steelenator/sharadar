@@ -8,7 +8,8 @@
 program.name <- "update-sharadar-extract"
 
 ## Follow symlinks (e.g. ~/bin -> ~/sharadar/bin) back into the checkout.
-file.arg <- sub("^--file=", "", grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE))
+file.arg <- sub("^--file=", "",
+                grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE))
 sharadar.root <- normalizePath(file.path(dirname(normalizePath(file.arg)), ".."))
 
 library(docopt)
@@ -40,7 +41,8 @@ Options:
                                  (CHECK_DAYS) [default: %s].
   --lookback=DAYS                Days of actions re-read by incremental runs
                                  (LOOKBACK) [default: %s].
-  --unmapped-max-pct=PCT         Unmapped stocks rows tolerated (UNMAPPED_MAX_PCT) [default: %s].
+  --unmapped-max-pct=PCT         Unmapped stocks rows tolerated
+                                 (UNMAPPED_MAX_PCT) [default: %s].
   --split-unsnapped-max-pct=PCT  Unadjusted pre-split history tolerated
                                  (SPLIT_UNSNAPPED_MAX_PCT) [default: %s].
   --split-quarantine-max=N       Split failures to quarantine; more fail
@@ -61,6 +63,7 @@ knob <- function(var)
 {
     return(env.value(var, extract.knobs$default[extract.knobs$var == var]))
 }
+
 doc <- sprintf(
     doc,
     release.version,
@@ -99,7 +102,7 @@ if (inherits(opt, "try-error") || ! mode %in% c("full", "incremental", "check"))
         quit(save = "no", status = 2)
     }
 }
-
+
 is.alert   <- opt[["--alert"]]
 is.quiet   <- opt[["--quiet"]]
 is.verbose <- opt[["--verbose"]]
